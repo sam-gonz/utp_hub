@@ -136,7 +136,7 @@ flutter test
 
 1. Clonar el repositorio:
    ```bash
-   git clone https://github.com/tu-usuario/utp_hub.git
+   git clone https://github.com/sam-gonz/utp_hub.git
    cd utp_hub
    ```
 
