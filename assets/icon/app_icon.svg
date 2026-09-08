@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F2F5F0"/>
+    </linearGradient>
+    <linearGradient id="sageGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E4ECE0"/>
+      <stop offset="100%" stop-color="#D5E2D0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Squircle Base -->
+  <rect x="16" y="16" width="480" height="480" rx="112" ry="112" fill="url(#bgGrad)" stroke="#D6DED2" stroke-width="6"/>
+
+  <!-- Subtle Inner Accent Plate -->
+  <rect x="52" y="52" width="408" height="408" rx="88" ry="88" fill="none" stroke="#E6ECE3" stroke-width="2"/>
+
+  <!-- UTP Monogram Minimalista -->
+  <!-- Base en forma de U arquitectónica -->
+  <path d="M 164 150 
+           V 280 
+           C 164 340, 206 380, 256 380 
+           C 306 380, 348 340, 348 280 
+           V 150" 
+        fill="none" 
+        stroke="#141619" 
+        stroke-width="36" 
+        stroke-linecap="round" 
+        stroke-linejoin="round"/>
+
+  <!-- Barra horizontal de la "T" integrada en el centro -->
+  <line x1="200" y1="210" x2="312" y2="210" stroke="#141619" stroke-width="28" stroke-linecap="round"/>
+  <line x1="256" y1="210" x2="256" y2="305" stroke="#141619" stroke-width="28" stroke-linecap="round"/>
+
+  <!-- Nodo Central / Acento Pastel Salvia (Representa la Facultad FISC / Nexus) -->
+  <circle cx="256" cy="150" r="18" fill="#38A169"/>
+  <circle cx="256" cy="150" r="26" fill="none" stroke="#A7D7B5" stroke-width="4"/>
+
+  <!-- Detalles Geométricos de Precisión -->
+  <circle cx="164" cy="150" r="8" fill="#141619"/>
+  <circle cx="348" cy="150" r="8" fill="#141619"/>
+  <circle cx="256" cy="380" r="7" fill="#141619"/>
+</svg>
