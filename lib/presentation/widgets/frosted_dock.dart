@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:utp_hub/core/theme/app_theme.dart';
 
+import '../../core/theme/app_theme.dart';
+
+/// Kept under its original name for callers; now an opaque navigation rail.
 class FrostedDock extends StatelessWidget {
   final int selectedIndex;
-  final Function(int) onItemSelected;
-
+  final ValueChanged<int> onItemSelected;
   const FrostedDock({
     super.key,
     required this.selectedIndex,
@@ -16,89 +16,65 @@ class FrostedDock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = [
-      {'icon': LucideIcons.layoutGrid, 'label': 'Inicio'},
-      {'icon': LucideIcons.calendarDays, 'label': 'Clases'},
-      {'icon': LucideIcons.checkSquare, 'label': 'Moodle'},
-      {'icon': LucideIcons.messageSquare, 'label': 'Teams'},
-      {'icon': LucideIcons.graduationCap, 'label': 'Kardex'},
+    const items = [
+      (LucideIcons.house, 'Inicio'),
+      (LucideIcons.calendarDays, 'Clases'),
+      (LucideIcons.checkSquare, 'Tareas'),
+      (LucideIcons.bell, 'Anuncios'),
+      (LucideIcons.graduationCap, 'Kardex'),
     ];
-
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.bgCard,
-        border: Border(
-          top: BorderSide(
-            color: AppTheme.borderSubtle,
-            width: 1.0,
-          ),
-        ),
-      ),
+    return ColoredBox(
+      color: AppTheme.bgCard,
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          height: 56,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Row(
-                children: List.generate(items.length, (idx) {
-                  final isSelected = selectedIndex == idx;
-                  final item = items[idx];
-
-                  return Expanded(
-                    child: GestureDetector(
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        onItemSelected(idx);
-                      },
-                      behavior: HitTestBehavior.opaque,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          border: Border(
-                            top: BorderSide(
-                              color: isSelected
-                                  ? AppTheme.pastelSageText
-                                  : Colors.transparent,
-                              width: 2.0,
-                            ),
-                          ),
-                          color: isSelected
-                              ? AppTheme.pastelSage.withValues(alpha: 0.35)
-                              : Colors.transparent,
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              item['icon'] as IconData,
-                              size: 18,
-                              color: isSelected
-                                  ? AppTheme.textPrimary
-                                  : AppTheme.textMuted,
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              item['label'] as String,
-                              style: GoogleFonts.nunito(
-                                fontSize: 11,
-                                fontWeight: isSelected
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
-                                color: isSelected
-                                    ? AppTheme.textPrimary
-                                    : AppTheme.textMuted,
-                                letterSpacing: 0.1,
-                              ),
-                            ),
-                          ],
-                        ),
+        child: Container(
+          decoration: AppTheme.lineDividerTop(),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(
+            children: List.generate(items.length, (index) {
+              final selected = index == selectedIndex;
+              return Expanded(
+                child: Semantics(
+                  selected: selected,
+                  child: TextButton(
+                    onPressed: () {
+                      HapticFeedback.selectionClick();
+                      onItemSelected(index);
+                    },
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      backgroundColor: selected
+                          ? AppTheme.accentMuted
+                          : Colors.transparent,
+                      foregroundColor: selected
+                          ? AppTheme.accentMinimal
+                          : AppTheme.textSecondary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                  );
-                }),
-              ),
-            ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(items[index].$1, size: 21),
+                        const SizedBox(height: 4),
+                        Text(
+                          items[index].$2,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: selected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
           ),
         ),
       ),

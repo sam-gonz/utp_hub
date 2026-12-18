@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:utp_hub/core/theme/app_theme.dart';
 
 class FinalExamCalculatorModal extends StatefulWidget {
@@ -17,7 +16,8 @@ class FinalExamCalculatorModal extends StatefulWidget {
   }
 
   @override
-  State<FinalExamCalculatorModal> createState() => _FinalExamCalculatorModalState();
+  State<FinalExamCalculatorModal> createState() =>
+      _FinalExamCalculatorModalState();
 }
 
 class _FinalExamCalculatorModalState extends State<FinalExamCalculatorModal> {
@@ -39,7 +39,8 @@ class _FinalExamCalculatorModalState extends State<FinalExamCalculatorModal> {
     selectedCourse = courses[0];
   }
 
-  double get preExamScore => (parciales * 0.35) + (labs * 0.25) + (proyecto * 0.15);
+  double get preExamScore =>
+      (parciales * 0.35) + (labs * 0.25) + (proyecto * 0.15);
 
   double neededFor(double target) {
     final diff = target - preExamScore;
@@ -57,9 +58,16 @@ class _FinalExamCalculatorModalState extends State<FinalExamCalculatorModal> {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.bgCard,
-        border: Border(top: BorderSide(color: AppTheme.borderSubtle, width: 1.0)),
+        border: Border(
+          top: BorderSide(color: AppTheme.borderSubtle, width: 1.0),
+        ),
       ),
-      padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.paddingOf(context).bottom + 24),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        14,
+        20,
+        MediaQuery.paddingOf(context).bottom + 24,
+      ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -83,9 +91,10 @@ class _FinalExamCalculatorModalState extends State<FinalExamCalculatorModal> {
                     children: [
                       Text(
                         "Calculadora Semestral",
-                        style: GoogleFonts.nunito(
+                        style: TextStyle(
+                          fontFamily: 'HubSans',
                           fontSize: 20,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                           color: AppTheme.textPrimary,
                         ),
                         maxLines: 1,
@@ -93,7 +102,8 @@ class _FinalExamCalculatorModalState extends State<FinalExamCalculatorModal> {
                       ),
                       Text(
                         "Ponderación Oficial UTP (Semestral: 25%)",
-                        style: GoogleFonts.nunito(
+                        style: TextStyle(
+                          fontFamily: 'HubSans',
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: AppTheme.textMuted,
@@ -106,16 +116,23 @@ class _FinalExamCalculatorModalState extends State<FinalExamCalculatorModal> {
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppTheme.pastelSage,
-                    border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
+                    border: Border.all(
+                      color: AppTheme.borderSubtle,
+                      width: 1.0,
+                    ),
                   ),
                   child: Text(
                     "PONDERADA",
-                    style: GoogleFonts.nunito(
+                    style: TextStyle(
+                      fontFamily: 'HubSans',
                       fontSize: 10,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: AppTheme.pastelSageText,
                     ),
                   ),
@@ -140,20 +157,28 @@ class _FinalExamCalculatorModalState extends State<FinalExamCalculatorModal> {
                     },
                     child: Container(
                       margin: const EdgeInsets.only(right: 6),
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: isSel ? AppTheme.pastelSage : AppTheme.bgSurface,
                         border: Border.all(
-                          color: isSel ? AppTheme.pastelSageText : AppTheme.borderSubtle,
+                          color: isSel
+                              ? AppTheme.pastelSageText
+                              : AppTheme.borderSubtle,
                           width: 1.0,
                         ),
                       ),
                       child: Text(
                         c.split(' ').first,
-                        style: GoogleFonts.nunito(
+                        style: TextStyle(
+                          fontFamily: 'HubSans',
                           fontSize: 11,
-                          fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
-                          color: isSel ? AppTheme.pastelSageText : AppTheme.textSecondary,
+                          fontWeight: isSel ? FontWeight.w700 : FontWeight.w600,
+                          color: isSel
+                              ? AppTheme.pastelSageText
+                              : AppTheme.textSecondary,
                         ),
                       ),
                     ),
@@ -167,11 +192,10 @@ class _FinalExamCalculatorModalState extends State<FinalExamCalculatorModal> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: needA <= 100 ? AppTheme.pastelSage.withValues(alpha: 0.35) : AppTheme.pastelPeach.withValues(alpha: 0.35),
-                border: Border.all(
-                  color: AppTheme.borderSubtle,
-                  width: 1.0,
-                ),
+                color: needA <= 100
+                    ? AppTheme.pastelSage.withValues(alpha: 0.35)
+                    : AppTheme.pastelPeach.withValues(alpha: 0.35),
+                border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -182,10 +206,13 @@ class _FinalExamCalculatorModalState extends State<FinalExamCalculatorModal> {
                       children: [
                         Text(
                           "PARA OBTENER 'A' (91+):",
-                          style: GoogleFonts.nunito(
+                          style: TextStyle(
+                            fontFamily: 'HubSans',
                             fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            color: needA <= 100 ? AppTheme.pastelSageText : AppTheme.pastelPeachText,
+                            fontWeight: FontWeight.w700,
+                            color: needA <= 100
+                                ? AppTheme.pastelSageText
+                                : AppTheme.pastelPeachText,
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -194,11 +221,12 @@ class _FinalExamCalculatorModalState extends State<FinalExamCalculatorModal> {
                           needA == 0
                               ? "¡Asegurada! (0/100)"
                               : needA <= 100
-                                  ? "Necesitas ${needA.toStringAsFixed(1)} / 100"
-                                  : "Inalcanzable (${needA.toStringAsFixed(1)})",
-                          style: GoogleFonts.nunito(
+                              ? "Necesitas ${needA.toStringAsFixed(1)} / 100"
+                              : "Inalcanzable (${needA.toStringAsFixed(1)})",
+                          style: TextStyle(
+                            fontFamily: 'HubSans',
                             fontSize: 20,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                             color: AppTheme.textPrimary,
                           ),
                           maxLines: 1,
@@ -206,7 +234,8 @@ class _FinalExamCalculatorModalState extends State<FinalExamCalculatorModal> {
                         ),
                         Text(
                           "Puntaje acumulado previo al examen: ${pre.toStringAsFixed(1)} / 75.0",
-                          style: GoogleFonts.nunito(
+                          style: TextStyle(
+                            fontFamily: 'HubSans',
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
                             color: AppTheme.textSecondary,
@@ -219,16 +248,23 @@ class _FinalExamCalculatorModalState extends State<FinalExamCalculatorModal> {
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 5,
+                    ),
                     decoration: BoxDecoration(
                       color: AppTheme.bgCard,
-                      border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
+                      border: Border.all(
+                        color: AppTheme.borderSubtle,
+                        width: 1.0,
+                      ),
                     ),
                     child: Text(
                       needA <= 100 ? "Meta 'A'" : "Meta 'B'",
-                      style: GoogleFonts.nunito(
+                      style: TextStyle(
+                        fontFamily: 'HubSans',
                         fontSize: 11,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: AppTheme.textPrimary,
                       ),
                     ),
@@ -246,25 +282,32 @@ class _FinalExamCalculatorModalState extends State<FinalExamCalculatorModal> {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: AppTheme.pastelBlue.withValues(alpha: 0.35),
-                      border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
+                      border: Border.all(
+                        color: AppTheme.borderSubtle,
+                        width: 1.0,
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           "PARA 'B' (81+)",
-                          style: GoogleFonts.nunito(
+                          style: TextStyle(
+                            fontFamily: 'HubSans',
                             fontSize: 10,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: AppTheme.pastelBlueText,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          needB == 0 ? "Asegurada (0)" : "${needB.toStringAsFixed(1)} / 100",
-                          style: GoogleFonts.nunito(
+                          needB == 0
+                              ? "Asegurada (0)"
+                              : "${needB.toStringAsFixed(1)} / 100",
+                          style: TextStyle(
+                            fontFamily: 'HubSans',
                             fontSize: 17,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                             color: AppTheme.textPrimary,
                           ),
                           maxLines: 1,
@@ -280,25 +323,32 @@ class _FinalExamCalculatorModalState extends State<FinalExamCalculatorModal> {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: AppTheme.pastelSand.withValues(alpha: 0.35),
-                      border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
+                      border: Border.all(
+                        color: AppTheme.borderSubtle,
+                        width: 1.0,
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           "PARA 'C' (71+)",
-                          style: GoogleFonts.nunito(
+                          style: TextStyle(
+                            fontFamily: 'HubSans',
                             fontSize: 10,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: AppTheme.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          needC == 0 ? "Asegurada (0)" : "${needC.toStringAsFixed(1)} / 100",
-                          style: GoogleFonts.nunito(
+                          needC == 0
+                              ? "Asegurada (0)"
+                              : "${needC.toStringAsFixed(1)} / 100",
+                          style: TextStyle(
+                            fontFamily: 'HubSans',
                             fontSize: 17,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                             color: AppTheme.textPrimary,
                           ),
                           maxLines: 1,
@@ -315,16 +365,32 @@ class _FinalExamCalculatorModalState extends State<FinalExamCalculatorModal> {
             const SizedBox(height: 16),
 
             // Controles de Parciales, Labs y Proyecto
-            _buildGradeSlider("Parciales (35%)", parciales, (val) => setState(() => parciales = val)),
-            _buildGradeSlider("Labs & Tareas (25%)", labs, (val) => setState(() => labs = val)),
-            _buildGradeSlider("Proyecto Final (15%)", proyecto, (val) => setState(() => proyecto = val)),
+            _buildGradeSlider(
+              "Parciales (35%)",
+              parciales,
+              (val) => setState(() => parciales = val),
+            ),
+            _buildGradeSlider(
+              "Labs & Tareas (25%)",
+              labs,
+              (val) => setState(() => labs = val),
+            ),
+            _buildGradeSlider(
+              "Proyecto Final (15%)",
+              proyecto,
+              (val) => setState(() => proyecto = val),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildGradeSlider(String title, double value, Function(double) onChanged) {
+  Widget _buildGradeSlider(
+    String title,
+    double value,
+    Function(double) onChanged,
+  ) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -340,7 +406,8 @@ class _FinalExamCalculatorModalState extends State<FinalExamCalculatorModal> {
             children: [
               Text(
                 title,
-                style: GoogleFonts.nunito(
+                style: TextStyle(
+                  fontFamily: 'HubSans',
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: AppTheme.textPrimary,
@@ -351,9 +418,10 @@ class _FinalExamCalculatorModalState extends State<FinalExamCalculatorModal> {
                 color: AppTheme.pastelSand,
                 child: Text(
                   "${value.toInt()} / 100",
-                  style: GoogleFonts.nunito(
+                  style: TextStyle(
+                    fontFamily: 'HubSans',
                     fontSize: 11,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: AppTheme.textPrimary,
                   ),
                 ),

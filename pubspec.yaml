@@ -45,6 +45,9 @@ dependencies:
   shared_preferences: ^2.5.5
   home_widget: ^0.9.3
   pdfx: ^2.11.0
+  http: ^1.2.0
+  utp_platform:
+    path: packages/utp_platform
 
 dev_dependencies:
   flutter_test:
@@ -67,6 +70,17 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    - assets/fonts/LICENSE.txt
+    - assets/fonts/NOTICE.txt
+  fonts:
+    - family: HubSans
+      fonts:
+        - asset: assets/fonts/OpenSans-Regular.ttf
+        - asset: assets/fonts/OpenSans-Semibold.ttf
+          weight: 600
+        - asset: assets/fonts/OpenSans-Bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

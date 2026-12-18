@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:utp_hub/core/theme/app_theme.dart';
 import 'package:utp_hub/domain/entities/academic_entities.dart';
@@ -19,7 +18,15 @@ class ScheduleView extends StatefulWidget {
 class _ScheduleViewState extends State<ScheduleView> {
   late String selectedDay;
 
-  final days = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+  final days = [
+    "Lunes",
+    "Martes",
+    "Miércoles",
+    "Jueves",
+    "Viernes",
+    "Sábado",
+    "Domingo",
+  ];
 
   @override
   void initState() {
@@ -30,220 +37,266 @@ class _ScheduleViewState extends State<ScheduleView> {
   String _getTodayName() {
     final now = DateTime.now();
     switch (now.weekday) {
-      case DateTime.monday: return "Lunes";
-      case DateTime.tuesday: return "Martes";
-      case DateTime.wednesday: return "Miércoles";
-      case DateTime.thursday: return "Jueves";
-      case DateTime.friday: return "Viernes";
-      case DateTime.saturday: return "Sábado";
-      default: return "Lunes";
+      case DateTime.monday:
+        return "Lunes";
+      case DateTime.tuesday:
+        return "Martes";
+      case DateTime.wednesday:
+        return "Miércoles";
+      case DateTime.thursday:
+        return "Jueves";
+      case DateTime.friday:
+        return "Viernes";
+      case DateTime.saturday:
+        return "Sábado";
+      default:
+        return "Domingo";
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
-    final classesForDay = UtpRepository.allClasses.where((c) => c.day == selectedDay).toList();
+    final classesForDay = UtpRepository.allClasses
+        .where((c) => c.day == selectedDay)
+        .toList();
 
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics(),
-          ),
-          padding: EdgeInsets.fromLTRB(
-            16,
-            topInset > 0 ? topInset + 12 : 20,
-            16,
-            120, // Previene cualquier colisión con el dock inferior
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Cabecera Minimalista
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "HORARIO DE CLASES",
-                          style: GoogleFonts.nunito(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.6,
-                            color: AppTheme.textPrimary,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          "II Semestre 2026 • FISC",
-                          style: GoogleFonts.nunito(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.textMuted,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  GestureDetector(
-                    onTap: () => CalendarSyncService.exportCalendar(context),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: AppTheme.pastelBlue,
-                        border: Border.all(
-                          color: AppTheme.isDark ? const Color(0xFF233B57) : const Color(0xFFCADDEE),
-                          width: 1.0,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(LucideIcons.calendarPlus, size: 12, color: AppTheme.pastelBlueText),
-                          const SizedBox(width: 5),
-                          Text(
-                            ".ICS",
-                            style: GoogleFonts.nunito(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              color: AppTheme.pastelBlueText,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+        child: Stack(
+          children: [
+            SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
               ),
-              const SizedBox(height: 14),
-
-              // División 1px
-              Divider(height: 1, thickness: 1, color: AppTheme.borderSubtle),
-              const SizedBox(height: 14),
-
-              // Selector de Días Plano Minimalista
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                child: Row(
-                  children: days.map((day) {
-                    final isSelected = day == selectedDay;
-                    final isToday = day == _getTodayName();
-
-                    return GestureDetector(
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        setState(() => selectedDay = day);
-                      },
-                      child: Container(
-                        margin: const EdgeInsets.only(right: 6),
-                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-                        decoration: BoxDecoration(
-                          color: isSelected ? AppTheme.pastelSage : AppTheme.bgCard,
-                          border: Border.all(
-                            color: isSelected ? AppTheme.pastelSageText : AppTheme.borderSubtle,
-                            width: 1.0,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
+              padding: EdgeInsets.fromLTRB(
+                16,
+                topInset > 0 ? topInset + 12 : 20,
+                16,
+                110, // Espacio para terminar limpiamente antes del dock flotante
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Cabecera Glassmórfica
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (isToday) ...[
-                              Container(
-                                width: 4,
-                                height: 4,
-                                margin: const EdgeInsets.only(right: 4),
-                                color: const Color(0xFF16A34A),
-                              ),
-                            ],
                             Text(
-                              day.substring(0, 3).toUpperCase(),
-                              style: GoogleFonts.nunito(
-                                fontSize: 11.5,
-                                fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
-                                color: isSelected ? AppTheme.pastelSageText : AppTheme.textSecondary,
-                                letterSpacing: 0.5,
+                              "HORARIO DE CLASES",
+                              style: TextStyle(
+                                fontFamily: 'HubSans',
+                                fontSize: 19,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.6,
+                                color: AppTheme.textPrimary,
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              "Horario local • No sincronizado con SIU",
+                              style: TextStyle(
+                                fontFamily: 'HubSans',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.textMuted,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
                       ),
-                    );
-                  }).toList(),
-                ),
-              ),
-              const SizedBox(height: 16),
+                      const SizedBox(width: 8),
+                      GestureDetector(
+                        onTap: () =>
+                            CalendarSyncService.exportCalendar(context),
+                        behavior: HitTestBehavior.opaque,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.neutralPill,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: AppTheme.neutralPillBorder,
+                              width: 1.0,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                LucideIcons.calendarPlus,
+                                size: 12,
+                                color: AppTheme.textPrimary,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                "EXPORTAR .ICS",
+                                style: TextStyle(
+                                  fontFamily: 'HubSans',
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
 
-              // Título de la sección del día
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    "SESIONES • ${selectedDay.toUpperCase()}",
-                    style: GoogleFonts.nunito(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: AppTheme.textSecondary,
-                      letterSpacing: 0.6,
+                  // Selector de Días en Cápsulas Glassmórficas
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    child: Row(
+                      children: days.map((day) {
+                        final isSelected = day == selectedDay;
+                        final isToday = day == _getTodayName();
+
+                        return GestureDetector(
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            setState(() => selectedDay = day);
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            margin: const EdgeInsets.only(right: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? AppTheme.neutralActivePill
+                                  : AppTheme.neutralPill,
+                              borderRadius: BorderRadius.circular(
+                                AppTheme.radiusPill,
+                              ),
+                              border: Border.all(
+                                color: isSelected
+                                    ? AppTheme.glassBorder
+                                    : AppTheme.neutralPillBorder,
+                                width: 1.0,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (isToday) ...[
+                                  Container(
+                                    width: 5,
+                                    height: 5,
+                                    margin: const EdgeInsets.only(right: 5),
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? AppTheme.neutralActiveText
+                                          : AppTheme.textPrimary,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ],
+                                Text(
+                                  day.substring(0, 3).toUpperCase(),
+                                  style: TextStyle(
+                                    fontFamily: 'HubSans',
+                                    fontSize: 11.5,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w700
+                                        : FontWeight.w600,
+                                    color: isSelected
+                                        ? AppTheme.neutralActiveText
+                                        : AppTheme.textSecondary,
+                                    letterSpacing: 0.3,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }).toList(),
                     ),
                   ),
-                  if (selectedDay == _getTodayName())
-                    const BadgePill(label: "HOY", isLive: true),
-                ],
-              ),
-              const SizedBox(height: 10),
+                  const SizedBox(height: 16),
 
-              // Lista de clases lineal sin cuadros pesados ni redondeados
-              if (classesForDay.isEmpty) ...[
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: AppTheme.bgCard,
-                    border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
+                  // Título de la sección del día
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        "SESIONES • ${selectedDay.toUpperCase()}",
+                        style: TextStyle(
+                          fontFamily: 'HubSans',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textSecondary,
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                      if (selectedDay == _getTodayName())
+                        const BadgePill(label: "HOY", isLive: true),
+                    ],
                   ),
-                  child: Center(
-                    child: Text(
-                      "Sin sesiones de clase programadas para este día.",
-                      style: GoogleFonts.nunito(
-                        color: AppTheme.textMuted,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
+                  const SizedBox(height: 10),
+
+                  // Lista de clases en tarjeta glassmórfica
+                  if (classesForDay.isEmpty) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 24,
+                        horizontal: 16,
+                      ),
+                      decoration: AppTheme.glassDecoration(radius: 20),
+                      child: Center(
+                        child: Text(
+                          "Sin sesiones de clase programadas para este día.",
+                          style: TextStyle(
+                            fontFamily: 'HubSans',
+                            color: AppTheme.textMuted,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              ] else ...[
-                Container(
-                  decoration: BoxDecoration(
-                    color: AppTheme.bgCard,
-                    border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
-                  ),
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: classesForDay.length,
-                    separatorBuilder: (_, _) => Divider(height: 1, thickness: 1, color: AppTheme.borderSubtle),
-                    itemBuilder: (context, idx) {
-                      final s = classesForDay[idx];
-                      return _buildClassRow(s);
-                    },
-                  ),
-                ),
-              ],
-            ],
-          ),
+                  ] else ...[
+                    Container(
+                      decoration: AppTheme.glassDecoration(radius: 22),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: classesForDay.length,
+                        separatorBuilder: (_, _) => Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: AppTheme.glassBorderSubtle,
+                        ),
+                        itemBuilder: (context, idx) {
+                          final s = classesForDay[idx];
+                          return _buildClassRow(s);
+                        },
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -258,16 +311,22 @@ class _ScheduleViewState extends State<ScheduleView> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Horario en bloque minimalista pastel
+            // Horario en bloque con esquinas suaves
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              color: s.isLab ? AppTheme.pastelSage : AppTheme.pastelBlue,
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4.5),
+              decoration: BoxDecoration(
+                color: s.isLab ? AppTheme.pastelSage : AppTheme.pastelBlue,
+                borderRadius: BorderRadius.circular(8),
+              ),
               child: Text(
                 s.time,
-                style: GoogleFonts.nunito(
+                style: TextStyle(
+                  fontFamily: 'HubSans',
                   fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                  color: s.isLab ? AppTheme.pastelSageText : AppTheme.pastelBlueText,
+                  fontWeight: FontWeight.w700,
+                  color: s.isLab
+                      ? AppTheme.pastelSageText
+                      : AppTheme.pastelBlueText,
                 ),
               ),
             ),
@@ -280,9 +339,10 @@ class _ScheduleViewState extends State<ScheduleView> {
                 children: [
                   Text(
                     s.subject,
-                    style: GoogleFonts.nunito(
+                    style: TextStyle(
+                      fontFamily: 'HubSans',
                       fontSize: 14,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: AppTheme.textPrimary,
                     ),
                     maxLines: 1,
@@ -294,7 +354,8 @@ class _ScheduleViewState extends State<ScheduleView> {
                       Flexible(
                         child: Text(
                           s.code,
-                          style: GoogleFonts.nunito(
+                          style: TextStyle(
+                            fontFamily: 'HubSans',
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: AppTheme.textMuted,
@@ -304,12 +365,19 @@ class _ScheduleViewState extends State<ScheduleView> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Text("•", style: TextStyle(color: AppTheme.textMuted, fontSize: 10)),
+                      Text(
+                        "•",
+                        style: TextStyle(
+                          color: AppTheme.textMuted,
+                          fontSize: 10,
+                        ),
+                      ),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
                           s.room,
-                          style: GoogleFonts.nunito(
+                          style: TextStyle(
+                            fontFamily: 'HubSans',
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: AppTheme.textSecondary,

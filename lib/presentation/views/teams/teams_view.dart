@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+
+import '../../widgets/connection_status_card.dart';
+
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:utp_hub/core/theme/app_theme.dart';
 import 'package:utp_hub/domain/entities/academic_entities.dart';
 import 'package:utp_hub/core/utils/external_launcher.dart';
+import 'package:utp_hub/presentation/controllers/task_controller.dart';
 import 'package:utp_hub/data/utp_repository.dart';
+
 import '../materials/materials_modal.dart';
 
 class TeamsView extends StatefulWidget {
@@ -18,251 +22,321 @@ class TeamsView extends StatefulWidget {
 class _TeamsViewState extends State<TeamsView> {
   String selectedCourseFilter = "Todos";
 
-  final courses = [
-    "Todos",
-    "Gerencia",
-    "IA Aplicada",
-    "Admin Financiera",
-    "SIG",
-  ];
-
   @override
   Widget build(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
     final allAnnouncements = UtpRepository.announcements;
+    final courses = ['Todos', ...allAnnouncements.map((a) => a.course).toSet()];
+    if (!courses.contains(selectedCourseFilter)) selectedCourseFilter = 'Todos';
 
     final filteredAnnouncements = selectedCourseFilter == "Todos"
         ? allAnnouncements
-        : allAnnouncements.where((a) => a.course.toLowerCase().contains(selectedCourseFilter.toLowerCase())).toList();
+        : allAnnouncements
+              .where(
+                (a) => a.course.toLowerCase().contains(
+                  selectedCourseFilter.toLowerCase(),
+                ),
+              )
+              .toList();
 
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics(),
-          ),
-          padding: EdgeInsets.fromLTRB(
-            16,
-            topInset > 0 ? topInset + 12 : 20,
-            16,
-            120, // Previene desborde inferior
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header Minimalista
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+        child: Stack(
+          children: [
+            RefreshIndicator(
+              onRefresh: () async {
+                HapticFeedback.mediumImpact();
+                await TaskController.sync();
+                if (mounted) {
+                  setState(() {});
+                  HapticFeedback.lightImpact();
+                }
+              },
+              color: AppTheme.textPrimary,
+              backgroundColor: AppTheme.bgCard,
+              strokeWidth: 2.0,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
+                ),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  topInset > 0 ? topInset + 12 : 20,
+                  16,
+                  110, // Espacio para terminar limpiamente antes del dock flotante
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const ConnectionStatusCard(),
+                    // Header Glassmórfico
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Text(
-                          "MICROSOFT TEAMS",
-                          style: GoogleFonts.nunito(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.6,
-                            color: AppTheme.textPrimary,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          "Canales & Materiales de Clase",
-                          style: GoogleFonts.nunito(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.textMuted,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      GestureDetector(
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          MaterialsModal.show(context);
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: AppTheme.pastelBlue,
-                            border: Border.all(
-                              color: AppTheme.isDark ? const Color(0xFF233B57) : const Color(0xFFCADDEE),
-                              width: 1.0,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(LucideIcons.folderDown, size: 12, color: AppTheme.pastelBlueText),
-                              const SizedBox(width: 5),
                               Text(
-                                "ARCHIVOS",
-                                style: GoogleFonts.nunito(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppTheme.pastelBlueText,
+                                "ANUNCIOS & AVISOS",
+                                style: TextStyle(
+                                  fontFamily: 'HubSans',
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.6,
+                                  color: AppTheme.textPrimary,
                                 ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                "Canales & Materiales de Clase",
+                                style: TextStyle(
+                                  fontFamily: 'HubSans',
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.textMuted,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ],
                           ),
                         ),
+                        const SizedBox(width: 8),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            GestureDetector(
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                MaterialsModal.show(context);
+                              },
+                              behavior: HitTestBehavior.opaque,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.neutralPill,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: AppTheme.neutralPillBorder,
+                                    width: 1.0,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      LucideIcons.folderDown,
+                                      size: 12,
+                                      color: AppTheme.textPrimary,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      "ARCHIVOS",
+                                      style: TextStyle(
+                                        fontFamily: 'HubSans',
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            GestureDetector(
+                              onTap: () => ExternalLauncher.openTeams(),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.glassButtonBg,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: AppTheme.glassButtonBorder,
+                                    width: 1.0,
+                                  ),
+                                ),
+                                child: Icon(
+                                  LucideIcons.externalLink,
+                                  size: 13,
+                                  color: AppTheme.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+
+                    // Equipos del Semestre (Canales Rápidos)
+                    Text(
+                      "EQUIPOS INSTITUCIONALES",
+                      style: TextStyle(
+                        fontFamily: 'HubSans',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.textSecondary,
+                        letterSpacing: 0.6,
                       ),
-                      const SizedBox(width: 6),
-                      GestureDetector(
-                        onTap: () => ExternalLauncher.openTeams(),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: AppTheme.bgSurface,
-                            border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
+                    ),
+                    const SizedBox(height: 10),
+
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      child: Row(
+                        children: [
+                          for (final course
+                              in allAnnouncements.map((a) => a.course).toSet())
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: _buildTeamChip(
+                                'Teams',
+                                course,
+                                allAnnouncements
+                                    .firstWhere((a) => a.course == course)
+                                    .url,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+
+                    // Filtros de Materias en Cápsulas Glassmórficas
+                    Text(
+                      "AVISOS & NOTIFICACIONES",
+                      style: TextStyle(
+                        fontFamily: 'HubSans',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.textSecondary,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      child: Row(
+                        children: courses.map((c) {
+                          final isSel = selectedCourseFilter == c;
+                          return GestureDetector(
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(() => selectedCourseFilter = c);
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              margin: const EdgeInsets.only(right: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 5.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isSel
+                                    ? AppTheme.pastelLilac
+                                    : AppTheme.glassSurface,
+                                borderRadius: BorderRadius.circular(
+                                  AppTheme.radiusPill,
+                                ),
+                                border: Border.all(
+                                  color: isSel
+                                      ? AppTheme.pastelLilacText.withValues(
+                                          alpha: 0.5,
+                                        )
+                                      : AppTheme.glassBorderSubtle,
+                                  width: 1.0,
+                                ),
+                                boxShadow: isSel
+                                    ? [
+                                        BoxShadow(
+                                          color: AppTheme.pastelLilacText
+                                              .withValues(alpha: 0.18),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              child: Text(
+                                c,
+                                style: TextStyle(
+                                  fontFamily: 'HubSans',
+                                  fontSize: 11.5,
+                                  fontWeight: isSel
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
+                                  color: isSel
+                                      ? AppTheme.pastelLilacText
+                                      : AppTheme.textMuted,
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Lista de Avisos en Tarjeta Glassmórfica
+                    if (filteredAnnouncements.isEmpty) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 24,
+                          horizontal: 16,
+                        ),
+                        decoration: AppTheme.glassDecoration(radius: 20),
+                        child: Center(
+                          child: Text(
+                            "No hay anuncios para esta asignatura.",
+                            style: TextStyle(
+                              fontFamily: 'HubSans',
+                              color: AppTheme.textMuted,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                          child: Icon(LucideIcons.externalLink, size: 13, color: AppTheme.textPrimary),
+                        ),
+                      ),
+                    ] else ...[
+                      Container(
+                        decoration: AppTheme.glassDecoration(radius: 22),
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: filteredAnnouncements.length,
+                          separatorBuilder: (_, _) => Divider(
+                            height: 1,
+                            thickness: 1,
+                            color: AppTheme.glassBorderSubtle,
+                          ),
+                          itemBuilder: (context, idx) {
+                            final a = filteredAnnouncements[idx];
+                            return _buildAnnouncementRow(a);
+                          },
                         ),
                       ),
                     ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-
-              // División 1px
-              Divider(height: 1, thickness: 1, color: AppTheme.borderSubtle),
-              const SizedBox(height: 14),
-
-              // Equipos del Semestre (Canales Rápidos)
-              Text(
-                "EQUIPOS INSTITUCIONALES",
-                style: GoogleFonts.nunito(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: AppTheme.textSecondary,
-                  letterSpacing: 0.6,
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                child: Row(
-                  children: [
-                    _buildTeamChip("8241", "Gerencia de Proyectos", null),
-                    const SizedBox(width: 8),
-                    _buildTeamChip("8242", "IA Aplicada", UtpRepository.announcements[0].url),
-                    const SizedBox(width: 8),
-                    _buildTeamChip("8243", "Admin Financiera I", UtpRepository.announcements[1].url),
-                    const SizedBox(width: 8),
-                    _buildTeamChip("8244", "Sistemas de Información", null),
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
-
-              // División 1px
-              Divider(height: 1, thickness: 1, color: AppTheme.borderSubtle),
-              const SizedBox(height: 14),
-
-              // Filtros de Materias
-              Text(
-                "AVISOS & NOTIFICACIONES",
-                style: GoogleFonts.nunito(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: AppTheme.textSecondary,
-                  letterSpacing: 0.6,
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                child: Row(
-                  children: courses.map((c) {
-                    final isSel = selectedCourseFilter == c;
-                    return GestureDetector(
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        setState(() => selectedCourseFilter = c);
-                      },
-                      child: Container(
-                        margin: const EdgeInsets.only(right: 6),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: isSel ? AppTheme.pastelLilac : AppTheme.bgCard,
-                          border: Border.all(
-                            color: isSel ? AppTheme.pastelLilacText : AppTheme.borderSubtle,
-                            width: 1.0,
-                          ),
-                        ),
-                        child: Text(
-                          c,
-                          style: GoogleFonts.nunito(
-                            fontSize: 11.5,
-                            fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
-                            color: isSel ? AppTheme.pastelLilacText : AppTheme.textMuted,
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Lista de Avisos Lineal
-              if (filteredAnnouncements.isEmpty) ...[
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: AppTheme.bgCard,
-                    border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
-                  ),
-                  child: Center(
-                    child: Text(
-                      "No hay anuncios para esta asignatura.",
-                      style: GoogleFonts.nunito(
-                        color: AppTheme.textMuted,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ] else ...[
-                Container(
-                  decoration: BoxDecoration(
-                    color: AppTheme.bgCard,
-                    border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
-                  ),
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: filteredAnnouncements.length,
-                    separatorBuilder: (_, _) => Divider(height: 1, thickness: 1, color: AppTheme.borderSubtle),
-                    itemBuilder: (context, idx) {
-                      final a = filteredAnnouncements[idx];
-                      return _buildAnnouncementRow(a);
-                    },
-                  ),
-                ),
-              ],
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -272,22 +346,23 @@ class _TeamsViewState extends State<TeamsView> {
     return GestureDetector(
       onTap: () => ExternalLauncher.openTeams(customUri: url),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: AppTheme.bgCard,
-          border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: AppTheme.glassDecoration(radius: 14),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-              color: AppTheme.pastelBlue,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+              decoration: BoxDecoration(
+                color: AppTheme.pastelBlue,
+                borderRadius: BorderRadius.circular(6),
+              ),
               child: Text(
                 code,
-                style: GoogleFonts.nunito(
+                style: TextStyle(
+                  fontFamily: 'HubSans',
                   fontSize: 10,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: AppTheme.pastelBlueText,
                 ),
               ),
@@ -295,7 +370,8 @@ class _TeamsViewState extends State<TeamsView> {
             const SizedBox(width: 8),
             Text(
               name,
-              style: GoogleFonts.nunito(
+              style: TextStyle(
+                fontFamily: 'HubSans',
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: AppTheme.textPrimary,
@@ -320,15 +396,22 @@ class _TeamsViewState extends State<TeamsView> {
               children: [
                 Flexible(
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    color: AppTheme.pastelLilac,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.pastelLilac,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
                     child: Text(
                       a.course,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.nunito(
+                      style: TextStyle(
+                        fontFamily: 'HubSans',
                         fontSize: 10,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: AppTheme.pastelLilacText,
                       ),
                     ),
@@ -337,7 +420,8 @@ class _TeamsViewState extends State<TeamsView> {
                 const SizedBox(width: 8),
                 Text(
                   a.date,
-                  style: GoogleFonts.nunito(
+                  style: TextStyle(
+                    fontFamily: 'HubSans',
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
                     color: AppTheme.textMuted,
@@ -348,9 +432,10 @@ class _TeamsViewState extends State<TeamsView> {
             const SizedBox(height: 6),
             Text(
               a.author,
-              style: GoogleFonts.nunito(
+              style: TextStyle(
+                fontFamily: 'HubSans',
                 fontSize: 13,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: AppTheme.textPrimary,
               ),
               maxLines: 1,
@@ -359,7 +444,8 @@ class _TeamsViewState extends State<TeamsView> {
             const SizedBox(height: 4),
             Text(
               a.snippet,
-              style: GoogleFonts.nunito(
+              style: TextStyle(
+                fontFamily: 'HubSans',
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
                 color: AppTheme.textSecondary,
@@ -372,12 +458,17 @@ class _TeamsViewState extends State<TeamsView> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Icon(LucideIcons.paperclip, size: 12, color: AppTheme.pastelBlueText),
+                  Icon(
+                    LucideIcons.paperclip,
+                    size: 12,
+                    color: AppTheme.pastelBlueText,
+                  ),
                   const SizedBox(width: 5),
                   Expanded(
                     child: Text(
                       a.attachments.join(", "),
-                      style: GoogleFonts.nunito(
+                      style: TextStyle(
+                        fontFamily: 'HubSans',
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         color: AppTheme.pastelBlueText,

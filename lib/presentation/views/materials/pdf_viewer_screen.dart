@@ -1,7 +1,7 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pdfx/pdfx.dart';
 import 'package:utp_hub/core/theme/app_theme.dart';
@@ -18,7 +18,8 @@ class PdfViewerScreen extends StatefulWidget {
     required this.filePath,
   });
 
-  static void open(BuildContext context, {
+  static void open(
+    BuildContext context, {
     required String title,
     required String course,
     required String filePath,
@@ -26,11 +27,8 @@ class PdfViewerScreen extends StatefulWidget {
     HapticFeedback.mediumImpact();
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => PdfViewerScreen(
-          title: title,
-          course: course,
-          filePath: filePath,
-        ),
+        builder: (_) =>
+            PdfViewerScreen(title: title, course: course, filePath: filePath),
       ),
     );
   }
@@ -57,6 +55,10 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
       final file = File(widget.filePath);
       if (await file.exists()) {
         final document = await PdfDocument.openFile(widget.filePath);
+        if (!mounted) {
+          await document.close();
+          return;
+        }
         _pdfController = PdfControllerPinch(
           document: Future.value(document),
           initialPage: 1,
@@ -65,12 +67,15 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
           _allPagesCount = document.pagesCount;
         });
       } else {
+        if (!mounted) return;
         setState(() {
           _hasError = true;
-          _errorMessage = "El archivo aún no ha sido descargado en el dispositivo.";
+          _errorMessage =
+              "El archivo aún no ha sido descargado en el dispositivo.";
         });
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _hasError = true;
         _errorMessage = e.toString();
@@ -92,7 +97,11 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         backgroundColor: AppTheme.bgCard,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(LucideIcons.arrowLeft, color: AppTheme.textPrimary, size: 20),
+          icon: Icon(
+            LucideIcons.arrowLeft,
+            color: AppTheme.textPrimary,
+            size: 20,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         title: Column(
@@ -100,9 +109,10 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
           children: [
             Text(
               widget.title,
-              style: GoogleFonts.nunito(
+              style: TextStyle(
+                fontFamily: 'HubSans',
                 fontSize: 15,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: AppTheme.textPrimary,
               ),
               maxLines: 1,
@@ -110,7 +120,8 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
             ),
             Text(
               widget.course,
-              style: GoogleFonts.nunito(
+              style: TextStyle(
+                fontFamily: 'HubSans',
                 fontSize: 10.5,
                 fontWeight: FontWeight.w600,
                 color: AppTheme.textMuted,
@@ -123,16 +134,20 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
             Center(
               child: Container(
                 margin: const EdgeInsets.only(right: 16),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppTheme.pastelSand,
                   border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
                 ),
                 child: Text(
                   "$_actualPageNumber / $_allPagesCount",
-                  style: GoogleFonts.nunito(
+                  style: TextStyle(
+                    fontFamily: 'HubSans',
                     fontSize: 11,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: AppTheme.textPrimary,
                   ),
                 ),
@@ -156,16 +171,24 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                       height: 52,
                       decoration: BoxDecoration(
                         color: AppTheme.pastelPeach,
-                        border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
+                        border: Border.all(
+                          color: AppTheme.borderSubtle,
+                          width: 1.0,
+                        ),
                       ),
-                      child: Icon(LucideIcons.fileX2, color: AppTheme.pastelPeachText, size: 24),
+                      child: Icon(
+                        LucideIcons.fileX2,
+                        color: AppTheme.pastelPeachText,
+                        size: 24,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     Text(
                       "Archivo No Disponible",
-                      style: GoogleFonts.nunito(
+                      style: TextStyle(
+                        fontFamily: 'HubSans',
                         fontSize: 18,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w700,
                         color: AppTheme.textPrimary,
                       ),
                     ),
@@ -173,7 +196,8 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                     Text(
                       _errorMessage,
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.nunito(
+                      style: TextStyle(
+                        fontFamily: 'HubSans',
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: AppTheme.textSecondary,
@@ -188,7 +212,10 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.zero,
-                          side: BorderSide(color: AppTheme.borderSubtle, width: 1.0),
+                          side: BorderSide(
+                            color: AppTheme.borderSubtle,
+                            width: 1.0,
+                          ),
                         ),
                       ),
                       child: const Text("Regresar"),
@@ -198,20 +225,20 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
               ),
             )
           : _pdfController == null
-              ? Center(
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppTheme.textPrimary,
-                  ),
-                )
-              : PdfViewPinch(
-                  controller: _pdfController!,
-                  onPageChanged: (page) {
-                    setState(() {
-                      _actualPageNumber = page;
-                    });
-                  },
-                ),
+          ? Center(
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppTheme.textPrimary,
+              ),
+            )
+          : PdfViewPinch(
+              controller: _pdfController!,
+              onPageChanged: (page) {
+                setState(() {
+                  _actualPageNumber = page;
+                });
+              },
+            ),
     );
   }
 }

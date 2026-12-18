@@ -2,6 +2,10 @@
 
 Aplicación móvil desarrollada en Flutter para la centralización y gestión integral de la vida académica de estudiantes de la Universidad Tecnológica de Panamá (UTP). La plataforma unifica horarios de clases, seguimiento de asignaciones (Moodle y Microsoft Teams), cálculo de rendimiento académico, guías de ubicación de aulas y herramientas de productividad en una interfaz optimizada para dispositivos móviles.
 
+Consulta la [revisión técnica y sus límites](docs/REVISION_APP.md) y la [guía para conectar Moodle y Microsoft Teams](docs/CONEXIONES.md). Las tareas ahora requieren conectar cada cuenta; el horario y Kardex siguen siendo datos locales.
+
+Para actualizar la versión instalada conservando tus cuentas y datos, consulta [actualizar en Android](docs/INSTALAR_ANDROID.md).
+
 ---
 
 ## Tabla de Contenidos
@@ -27,8 +31,10 @@ Los estudiantes universitarios suelen interactuar con múltiples plataformas ins
 
 ### 1. Panel Principal (Dashboard)
 - Resumen dinámico del día con indicador de clase en curso y siguiente sesión programada.
-- Tarjetas estilo Bento para acceso rápido a tareas pendientes, saldo de matrícula y métricas clave.
-- Soporte para cambio de tema claro y oscuro en tiempo de ejecución.
+- Inicio minimalista con las dos entregas más próximas, sus vencimientos y acceso a la lista completa.
+- Clase actual y siguiente calculadas por fecha y hora; índice y saldo disponibles en Kardex.
+- Tema automático del dispositivo con selección manual claro/oscuro y preferencia persistente.
+- Paleta azul pizarra y Open Sans incluida para uso sin conexión. Consulta el [sistema de diseño](design-system/utp-hub/MASTER.md) y las [capturas de muestra](docs/DISENO.md).
 
 ### 2. Horario Academico y Localizacion de Aulas
 - Vista organizada por días de la semana con diferenciación visual entre clases teóricas y laboratorios.
@@ -36,7 +42,7 @@ Los estudiantes universitarios suelen interactuar con múltiples plataformas ins
 - Sincronización con calendario y acceso directo a canales virtuales.
 
 ### 3. Gestion de Tareas (Moodle y Teams)
-- Lista consolidada de asignaciones provenientes de Moodle y Microsoft Teams.
+- Lista consolidada de asignaciones consultadas en Moodle y Microsoft Graph después de conectar las cuentas.
 - Control de estado interactivo (marcar como completada o pendiente) con persistencia local mediante SharedPreferences.
 - Clasificación visual por nivel de urgencia según la fecha de vencimiento.
 - Enlaces directos para abrir las entregas en sus respectivas aplicaciones o navegadores.
@@ -48,12 +54,12 @@ Los estudiantes universitarios suelen interactuar con múltiples plataformas ins
 
 ### 5. Herramientas Integradas de Productividad
 - **Spotlight Search:** Búsqueda rápida en tiempo real para encontrar asignaturas, tareas, aulas o funciones del sistema.
-- **Visor PDF Nativo:** Visualización de material didáctico, guías y documentos dentro de la misma aplicación sin dependencias de visores externos.
+- **Visor PDF Nativo:** Visualización de documentos locales existentes. Los materiales institucionales se consultan desde Moodle o Teams; no hay descarga autenticada implementada.
 - **Canvas para Stylus / S-Pen:** Superficie de dibujo táctil para anotaciones rápidas a mano alzada.
 
 ### 6. Integracion con el Sistema Operativo
 - **Widget de Escritorio (Android):** Sincronización de datos con la pantalla de inicio mediante `home_widget`.
-- **Tareas en Segundo Plano:** Monitoreo y actualización periódica mediante `workmanager`.
+- **Tareas en Segundo Plano:** Consultas de tareas cada 15 minutos mediante `workmanager`, sujetas a la planificación de Android.
 - **Notificaciones Locales:** Recordatorios automáticos para entregas próximas utilizando `flutter_local_notifications`.
 
 ---
@@ -97,7 +103,7 @@ lib/
 - **Diseno e Interfaz:**
   - Google Fonts (Familia Inter y JetBrains Mono)
   - Phosphor Flutter & Lucide Icons Flutter
-  - Sistema de diseno Bento con docks flotantes de efecto esmerilado
+  - Diseño minimalista con paleta azul pizarra y navegación inferior persistente
 - **Graficas y Metricas:** `fl_chart`
 - **Persistencia Local:** `shared_preferences`
 - **Servicios Nativos Android:**
@@ -127,7 +133,7 @@ flutter test
 ## Requisitos Previos e Instalacion
 
 ### Requisitos
-- Flutter SDK (versión 3.13 o superior)
+- Flutter SDK que incluya una versión de Dart compatible con `^3.13.2`
 - Dart SDK compatible
 - Android Studio / VS Code con extensiones de Flutter y Dart configuradas
 - Dispositivo Android (versión 8.0+) o emulador configurado
@@ -159,15 +165,14 @@ flutter test
 
 ## Consideraciones de Datos y Privacidad
 
-Los datos contenidos en el archivo `lib/data/utp_repository.dart` corresponden a una configuración de demostración que emula las estructuras de información de los sistemas universitarios. 
+Las cuentas se conectan desde la app. Las credenciales se guardan cifradas en Android mediante AES-GCM y Android Keystore, con un plugin local registrado también en el motor de WorkManager. No hay contraseñas ni tokens de Moodle incrustados en el código.
 
-Si planea desplegar o extender este proyecto para uso personal en producción, asegúrese de:
-- No versionar credenciales institucionales ni identificadores personales reales.
-- Configurar variables de entorno o almacenamiento seguro (`flutter_secure_storage`) para la gestión de sesiones o tokens de autenticación institucional.
+La caché de tareas y avisos se guarda localmente para consultas sin conexión y se elimina al desconectar cada plataforma. El horario, perfil, índice y saldo son configuración local; no provienen de una consulta SIU.
+
+Microsoft Teams requiere una aplicación registrada en Entra y los permisos delegados detallados en la [guía de conexión](docs/CONEXIONES.md). La conexión institucional real y la generación del APK actualizado deben verificarse en un entorno que permita las conexiones requeridas por Flutter/Gradle.
 
 ---
 
 ## Licencia
 
 Distribuido bajo la Licencia MIT.
-

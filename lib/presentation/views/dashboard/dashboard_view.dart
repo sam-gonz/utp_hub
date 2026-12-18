@@ -1,668 +1,521 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:utp_hub/core/theme/app_theme.dart';
-import 'package:utp_hub/presentation/controllers/theme_controller.dart';
-import 'package:utp_hub/presentation/controllers/task_controller.dart';
-import 'package:utp_hub/core/services/widget_sync_service.dart';
-import 'package:utp_hub/core/utils/external_launcher.dart';
-import 'package:utp_hub/data/utp_repository.dart';
-import 'package:utp_hub/presentation/widgets/badge_pill.dart';
-import 'package:utp_hub/presentation/views/schedule/widgets/campus_classroom_modal.dart';
-import 'package:utp_hub/presentation/views/search/spotlight_search_modal.dart';
-import 'package:utp_hub/presentation/views/spen/spen_canvas_modal.dart';
+
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/schedule_date_helper.dart';
+import '../../../core/utils/task_date_helper.dart';
+import '../../../data/utp_repository.dart';
+import '../../../domain/entities/academic_entities.dart';
+import '../../controllers/task_controller.dart';
+import '../../widgets/appearance_sheet.dart';
+import '../../widgets/connection_status_card.dart';
+import '../search/spotlight_search_modal.dart';
+import '../accounts/accounts_view.dart';
+import '../spen/spen_canvas_modal.dart';
 
 class DashboardView extends StatefulWidget {
-  final Function(int) onNavigateToTab;
-
-  const DashboardView({super.key, required this.onNavigateToTab});
-
+  final ValueChanged<int> onNavigateToTab;
+  final DateTime Function()? clock;
+  const DashboardView({super.key, required this.onNavigateToTab, this.clock});
   @override
   State<DashboardView> createState() => _DashboardViewState();
 }
 
 class _DashboardViewState extends State<DashboardView> {
-  DateTime _lastSync = DateTime.now();
-  bool _isSyncing = false;
+  Timer? _clock;
+  @override
+  void initState() {
+    super.initState();
+    _clock = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
 
-  Future<void> _handleRefresh() async {
-    if (_isSyncing) return;
-    setState(() => _isSyncing = true);
-    HapticFeedback.mediumImpact();
+  @override
+  void dispose() {
+    _clock?.cancel();
+    super.dispose();
+  }
 
-    await Future.delayed(const Duration(milliseconds: 600));
-
-    if (mounted) {
-      setState(() {
-        _lastSync = DateTime.now();
-        _isSyncing = false;
-      });
-      HapticFeedback.lightImpact();
-
-      await WidgetSyncService.updateWidgetData();
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: AppTheme.bgCard,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.zero,
-              side: BorderSide(color: AppTheme.borderSubtle, width: 1.0),
-            ),
-            content: Row(
-              children: [
-                Icon(LucideIcons.check, size: 14, color: AppTheme.pastelSageText),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    "UTP Hub sincronizado correctamente.",
-                    style: GoogleFonts.nunito(
-                      color: AppTheme.textPrimary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      }
-    }
+  Future<void> _refresh() async {
+    await TaskController.sync();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          TaskController.syncErrors.value.isEmpty
+              ? 'Tus tareas están actualizadas.'
+              : 'No se pudo consultar todo. Revisa tus cuentas.',
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final topInset = MediaQuery.paddingOf(context).top;
-    final timeStr = DateFormat('h:mm a').format(_lastSync);
-    final todayClasses = UtpRepository.todayClasses;
-    final primaryClass = todayClasses.isNotEmpty ? todayClasses.first : null;
-    final latestAnnouncement = UtpRepository.announcements.isNotEmpty ? UtpRepository.announcements.first : null;
-
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: RefreshIndicator(
-          onRefresh: _handleRefresh,
-          color: AppTheme.textPrimary,
-          backgroundColor: AppTheme.bgCard,
-          strokeWidth: 2.0,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
-            padding: EdgeInsets.fromLTRB(
-              16,
-              topInset > 0 ? topInset + 12 : 20,
-              16,
-              120, // Espacio suficiente para no colisionar con la barra de navegación
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 1. BARRA SUPERIOR MINIMALISTA CON TÍTULO UTP HUB
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+    final now = widget.clock?.call() ?? DateTime.now();
+    final classes = ScheduleDateHelper.resolve(
+      UtpRepository.fullSchedule,
+      now: now,
+    );
+    final typography = Theme.of(context).textTheme;
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        TaskController.assignments,
+        TaskController.completedTaskIds,
+        TaskController.syncErrors,
+        TaskController.platformLastSync,
+        TaskController.isSyncing,
+      ]),
+      builder: (context, _) {
+        final tasks = TaskController.pendingTasks
+          ..sort(TaskDateHelper.compareTasks);
+        final requiresConnection =
+            TaskController.syncErrors.value.isNotEmpty ||
+            TaskController.platformLastSync.value.isEmpty;
+        final urgentCount = tasks
+            .where((t) => TaskDateHelper.isNearExpiration(t, now: now))
+            .length;
+        final overdueCount = tasks.where((t) {
+          final due = t.dueDate ?? TaskDateHelper.parseDeadline(t.deadline);
+          return due != null && due.isBefore(now);
+        }).length;
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: RefreshIndicator(
+              onRefresh: _refresh,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  MediaQuery.paddingOf(context).top + 12,
+                  20,
+                  120 + MediaQuery.paddingOf(context).bottom,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 7,
-                      height: 7,
-                      margin: const EdgeInsets.only(right: 8),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF16A34A), // Indicador verde en línea
-                        shape: BoxShape.rectangle,
-                      ),
-                    ),
-                    Text(
-                      "UTP HUB",
-                      style: GoogleFonts.nunito(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.0,
-                        color: AppTheme.textPrimary,
-                      ),
-                    ),
-                    const Spacer(),
-
-                    // Botones de acción planos con división de 1px
-                    _buildActionButton(
-                      icon: LucideIcons.search,
-                      onTap: () => SpotlightSearchModal.show(context, onNavigateToTab: widget.onNavigateToTab),
-                    ),
-                    const SizedBox(width: 6),
-                    _buildActionButton(
-                      icon: LucideIcons.penTool,
-                      onTap: () => SpenCanvasModal.show(context, title: "Notas Rápidas: Campus FISC"),
-                    ),
-                    const SizedBox(width: 6),
-                    ValueListenableBuilder<bool>(
-                      valueListenable: ThemeController.isDarkMode,
-                      builder: (context, isDark, _) => _buildActionButton(
-                        icon: isDark ? LucideIcons.sun : LucideIcons.moon,
-                        onTap: () => ThemeController.toggle(),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    _buildActionButton(
-                      icon: LucideIcons.refreshCw,
-                      isLoading: _isSyncing,
-                      onTap: _isSyncing ? null : _handleRefresh,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-
-                // División 1px
-                Divider(height: 1, thickness: 1, color: AppTheme.borderSubtle),
-                const SizedBox(height: 12),
-
-                // 2. IDENTIDAD ESTUDIANTIL LINEAL
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            UtpRepository.studentName,
-                            style: GoogleFonts.nunito(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: AppTheme.textPrimary,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            "Cédula ${UtpRepository.studentCedula} • FISC • Sync $timeStr",
-                            style: GoogleFonts.nunito(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.textMuted,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    const BadgePill(label: "II SEMESTRE 2026"),
-                  ],
-                ),
-                const SizedBox(height: 14),
-
-                // División 1px
-                Divider(height: 1, thickness: 1, color: AppTheme.borderSubtle),
-                const SizedBox(height: 18),
-
-                // 3. SECCIÓN: HOY EN CAMPUS (CLASE EN VIVO / PRÓXIMA)
-                _buildSectionHeader(
-                  title: "HOY EN CAMPUS",
-                  actionText: "Horario →",
-                  onAction: () => widget.onNavigateToTab(1),
-                ),
-                const SizedBox(height: 8),
-
-                if (primaryClass != null) ...[
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: AppTheme.bgCard,
-                      border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
+                    Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-                          color: AppTheme.pastelBlue,
-                          child: Text(
-                            primaryClass.time,
-                            style: GoogleFonts.nunito(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                              color: AppTheme.pastelBlueText,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                primaryClass.subject,
-                                style: GoogleFonts.nunito(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppTheme.textPrimary,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              Text(
-                                "${primaryClass.code} • ${primaryClass.room}",
-                                style: GoogleFonts.nunito(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppTheme.textMuted,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
+                          child: Text(
+                            'UTP HUB',
+                            style: typography.labelLarge?.copyWith(
+                              letterSpacing: 2,
+                              color: AppTheme.accentMinimal,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        GestureDetector(
-                          onTap: () => CampusClassroomModal.show(context, primaryClass.room),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: AppTheme.bgSurface,
-                              border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
-                            ),
-                            child: Text(
-                              "Salón",
-                              style: GoogleFonts.nunito(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: AppTheme.textPrimary,
-                              ),
-                            ),
+                        IconButton(
+                          tooltip: 'Buscar en la app',
+                          icon: const Icon(LucideIcons.search, size: 21),
+                          onPressed: () => SpotlightSearchModal.show(
+                            context,
+                            onNavigateToTab: widget.onNavigateToTab,
                           ),
+                        ),
+                        IconButton(
+                          tooltip: 'Apariencia',
+                          icon: const Icon(
+                            LucideIcons.slidersHorizontal,
+                            size: 21,
+                          ),
+                          onPressed: () => AppearanceSheet.show(context),
                         ),
                       ],
                     ),
-                  ),
-                ] else ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      "No hay sesiones de clase programadas para hoy.",
-                      style: GoogleFonts.nunito(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: AppTheme.textMuted,
+                    const SizedBox(height: 16),
+                    Text(
+                      '${ScheduleDateHelper.days[now.weekday - 1]}, ${now.day} ${_month(now.month)}',
+                      style: typography.bodyMedium?.copyWith(
+                        color: AppTheme.textSecondary,
                       ),
                     ),
-                  ),
-                ],
-                const SizedBox(height: 20),
-
-                // División 1px
-                Divider(height: 1, thickness: 1, color: AppTheme.borderSubtle),
-                const SizedBox(height: 18),
-
-                // 4. SECCIÓN: TAREAS & ENTREGAS PENDIENTES
-                ValueListenableBuilder<Set<String>>(
-                  valueListenable: TaskController.completedTaskIds,
-                  builder: (context, doneIds, _) {
-                    final pending = TaskController.pendingTasks;
-                    final totalDone = TaskController.completedTasks.length;
-
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildSectionHeader(
-                          title: "TAREAS & ENTREGAS",
-                          actionText: "Ver todas ($totalDone hechas) →",
-                          onAction: () => widget.onNavigateToTab(2),
-                        ),
-                        const SizedBox(height: 8),
-
-                        if (pending.isNotEmpty) ...[
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-                            decoration: BoxDecoration(
-                              color: AppTheme.bgCard,
-                              border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 3,
-                                  height: 32,
-                                  color: AppTheme.pastelPeachText,
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        pending.first.title,
-                                        style: GoogleFonts.nunito(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w800,
-                                          color: AppTheme.textPrimary,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      Text(
-                                        "${pending.first.course} • ${pending.first.deadline}",
-                                        style: GoogleFonts.nunito(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppTheme.textMuted,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                GestureDetector(
-                                  onTap: () => ExternalLauncher.openTask(pending.first),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                                    decoration: BoxDecoration(
-                                      color: AppTheme.pastelPeach,
-                                      border: Border.all(
-                                        color: AppTheme.isDark ? const Color(0xFF4D2A22) : const Color(0xFFF9D8CE),
-                                        width: 1.0,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      "Abrir",
-                                      style: GoogleFonts.nunito(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppTheme.pastelPeachText,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ] else ...[
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-                            decoration: BoxDecoration(
-                              color: AppTheme.pastelSage.withValues(alpha: 0.3),
-                              border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(LucideIcons.checkCheck, size: 15, color: AppTheme.pastelSageText),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    "Todo al día. No hay entregas pendientes.",
-                                    style: GoogleFonts.nunito(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppTheme.pastelSageText,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 20),
-
-                // División 1px
-                Divider(height: 1, thickness: 1, color: AppTheme.borderSubtle),
-                const SizedBox(height: 18),
-
-                // 5. SECCIÓN: ÚLTIMO AVISO ACADÉMICO
-                _buildSectionHeader(
-                  title: "AVISOS DE CANALES",
-                  actionText: "Ver Teams →",
-                  onAction: () => widget.onNavigateToTab(3),
-                ),
-                const SizedBox(height: 8),
-
-                if (latestAnnouncement != null) ...[
-                  GestureDetector(
-                    onTap: () => widget.onNavigateToTab(3),
-                    behavior: HitTestBehavior.opaque,
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: AppTheme.bgCard,
-                        border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+                    const SizedBox(height: 4),
+                    Text('Tu día, en orden.', style: typography.headlineMedium),
+                    const SizedBox(height: 24),
+                    _sectionHeader(
+                      'Tareas pendientes',
+                      tasks.isEmpty ? null : '${tasks.length}',
+                      onTap: () => widget.onNavigateToTab(2),
+                      action: 'Ver todas',
+                    ),
+                    const SizedBox(height: 8),
+                    if (tasks.isEmpty)
+                      _emptyTasks(requiresConnection)
+                    else ...[
+                      if (urgentCount > 0 || overdueCount > 0)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
                             children: [
-                              Flexible(
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  color: AppTheme.pastelLilac,
-                                  child: Text(
-                                    latestAnnouncement.course,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.nunito(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppTheme.pastelLilacText,
-                                    ),
-                                  ),
+                              if (urgentCount > 0)
+                                _status(
+                                  '$urgentCount ${urgentCount == 1 ? 'vence' : 'vencen'} en 24 h',
+                                  AppTheme.warningText,
+                                  AppTheme.statusWarning,
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                latestAnnouncement.date,
-                                style: GoogleFonts.nunito(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppTheme.textMuted,
+                              if (overdueCount > 0)
+                                _status(
+                                  '$overdueCount ${overdueCount == 1 ? 'vencida' : 'vencidas'}',
+                                  AppTheme.dangerText,
+                                  AppTheme.statusDanger,
                                 ),
-                              ),
                             ],
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            latestAnnouncement.snippet,
-                            style: GoogleFonts.nunito(
-                              fontSize: 13,
-                              color: AppTheme.textSecondary,
-                              height: 1.4,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 20),
-
-                // División 1px
-                Divider(height: 1, thickness: 1, color: AppTheme.borderSubtle),
-                const SizedBox(height: 18),
-
-                // 6. SECCIÓN: MÉTRICAS ACADÉMICAS LINEALES
-                _buildSectionHeader(
-                  title: "ESTADO ACADÉMICO",
-                  actionText: "Ver Kardex →",
-                  onAction: () => widget.onNavigateToTab(4),
-                ),
-                const SizedBox(height: 8),
-
-                Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: AppTheme.bgCard,
-                    border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _buildMetricItem(
-                          label: "ÍNDICE",
-                          value: UtpRepository.currentIndex.toStringAsFixed(2),
-                          sublabel: "Acumulado",
-                          color: AppTheme.pastelSageText,
                         ),
-                      ),
-                      Container(width: 1, height: 48, color: AppTheme.borderSubtle),
-                      Expanded(
-                        child: _buildMetricItem(
-                          label: "CRÉDITOS",
-                          value: "${UtpRepository.totalCredits}",
-                          sublabel: "Aprobados",
-                          color: AppTheme.pastelBlueText,
-                        ),
-                      ),
-                      Container(width: 1, height: 48, color: AppTheme.borderSubtle),
-                      Expanded(
-                        child: _buildMetricItem(
-                          label: "SALDO",
-                          value: "\$${UtpRepository.pendingBalance.toStringAsFixed(2)}",
-                          sublabel: "Pendiente",
-                          color: AppTheme.pastelButterText,
+                      Container(
+                        decoration: AppTheme.glassDecoration(),
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < tasks.take(2).length; i++) ...[
+                              if (i > 0)
+                                Divider(
+                                  height: 1,
+                                  indent: 18,
+                                  endIndent: 18,
+                                  color: AppTheme.borderSubtle,
+                                ),
+                              _taskRow(tasks[i], now),
+                            ],
+                          ],
                         ),
                       ),
                     ],
+                    const SizedBox(height: 22),
+                    _sectionHeader(
+                      'Tus clases',
+                      null,
+                      onTap: () => widget.onNavigateToTab(1),
+                      action: 'Horario',
+                    ),
+                    const SizedBox(height: 8),
+                    _classesCard(classes, now),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Según tu horario local.',
+                      style: typography.bodySmall?.copyWith(
+                        color: AppTheme.textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    const ConnectionStatusCard(),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () => SpenCanvasModal.show(
+                            context,
+                            title: 'Notas rápidas',
+                          ),
+                          icon: const Icon(LucideIcons.penTool, size: 17),
+                          label: const Text('Notas rápidas'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: TaskController.isSyncing.value
+                              ? null
+                              : _refresh,
+                          icon: Icon(LucideIcons.refreshCw, size: 17),
+                          label: Text(
+                            TaskController.isSyncing.value
+                                ? 'Consultando…'
+                                : 'Actualizar',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _sectionHeader(
+    String title,
+    String? count, {
+    required VoidCallback onTap,
+    required String action,
+  }) => Row(
+    children: [
+      Expanded(
+        child: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.titleMedium),
+            if (count != null)
+              _status(count, AppTheme.accentMinimal, AppTheme.accentMuted),
+          ],
+        ),
+      ),
+      TextButton(onPressed: onTap, child: Text(action)),
+    ],
+  );
+
+  Widget _status(String text, Color ink, Color fill) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+    decoration: BoxDecoration(
+      color: fill,
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ink),
+    ),
+  );
+
+  Widget _emptyTasks(bool requiresConnection) => Container(
+    padding: const EdgeInsets.all(20),
+    decoration: AppTheme.glassDecoration(),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          requiresConnection ? LucideIcons.listChecks : LucideIcons.check,
+          color: AppTheme.accentMinimal,
+          size: 24,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          requiresConnection
+              ? 'Tus entregas, en un solo lugar.'
+              : 'No tienes tareas pendientes.',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          requiresConnection
+              ? 'Conecta Moodle y Teams para consultar tus tareas. Aquí aparecerán las próximas entregas.'
+              : 'Las tareas de la última consulta están completadas.',
+          style: TextStyle(
+            fontSize: 14,
+            height: 1.5,
+            color: AppTheme.textSecondary,
+          ),
+        ),
+        if (requiresConnection) ...[
+          const SizedBox(height: 12),
+          TextButton.icon(
+            onPressed: () => AccountsView.open(context),
+            icon: const Icon(LucideIcons.link, size: 17),
+            label: const Text('Conectar mis cuentas'),
+          ),
+        ],
+      ],
+    ),
+  );
+
+  Widget _taskRow(AssignmentTask task, DateTime now) {
+    final due = task.dueDate ?? TaskDateHelper.parseDeadline(task.deadline);
+    final overdue = due != null && due.isBefore(now);
+    final urgent = TaskDateHelper.isNearExpiration(task, now: now);
+    final ink = overdue
+        ? AppTheme.dangerText
+        : urgent
+        ? AppTheme.warningText
+        : AppTheme.textSecondary;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => widget.onNavigateToTab(2),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 3,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: overdue
+                      ? AppTheme.dangerText
+                      : urgent
+                      ? AppTheme.warningText
+                      : AppTheme.accentMinimal,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      task.title,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${task.course} · ${task.platform}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${TaskDateHelper.remainingLabel(task, now: now)}${due == null ? '' : ' · ${due.day} ${_month(due.month)}, ${due.hour.toString().padLeft(2, '0')}:${due.minute.toString().padLeft(2, '0')}'}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                LucideIcons.chevronRight,
+                size: 18,
+                color: AppTheme.textMuted,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _classesCard(ScheduleSnapshot schedule, DateTime now) => Container(
+    decoration: AppTheme.glassDecoration(),
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (schedule.current != null)
+          _classRow(schedule.current!, true, now)
+        else
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              children: [
+                Icon(LucideIcons.clock, size: 20, color: AppTheme.textMuted),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Sin clase en curso',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppTheme.textSecondary,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
+        Divider(
+          height: 1,
+          indent: 18,
+          endIndent: 18,
+          color: AppTheme.borderSubtle,
         ),
-      ),
-    );
-  }
-
-  Widget _buildSectionHeader({
-    required String title,
-    required String actionText,
-    required VoidCallback onAction,
-  }) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: GoogleFonts.nunito(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.6,
-              color: AppTheme.textSecondary,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        const SizedBox(width: 8),
-        GestureDetector(
-          onTap: () {
-            HapticFeedback.selectionClick();
-            onAction();
-          },
-          behavior: HitTestBehavior.opaque,
-          child: Text(
-            actionText,
-            style: GoogleFonts.nunito(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: AppTheme.textMuted,
+        if (schedule.next != null)
+          _classRow(schedule.next!, false, now)
+        else
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Text(
+              'No hay otra clase en tu horario.',
+              style: TextStyle(color: AppTheme.textSecondary),
             ),
           ),
-        ),
       ],
-    );
-  }
+    ),
+  );
 
-  Widget _buildMetricItem({
-    required String label,
-    required String value,
-    required String sublabel,
-    required Color color,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Text(
-            label,
-            style: GoogleFonts.nunito(
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
-              color: AppTheme.textMuted,
-              letterSpacing: 0.5,
+  Widget _classRow(
+    ScheduledClass entry,
+    bool current,
+    DateTime now,
+  ) => Material(
+    color: current ? AppTheme.accentMuted : Colors.transparent,
+    child: InkWell(
+      onTap: () => widget.onNavigateToTab(1),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppTheme.bgCard,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                current ? LucideIcons.radio : LucideIcons.calendarDays,
+                size: 20,
+                color: AppTheme.accentMinimal,
+              ),
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: GoogleFonts.nunito(
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-              color: color,
-            ),
-          ),
-          Text(
-            sublabel,
-            style: GoogleFonts.nunito(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.textMuted,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildActionButton({
-    required IconData icon,
-    VoidCallback? onTap,
-    bool isLoading = false,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        width: 32,
-        height: 32,
-        decoration: BoxDecoration(
-          color: AppTheme.bgCard,
-          border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
-        ),
-        child: Center(
-          child: isLoading
-              ? SizedBox(
-                  width: 12,
-                  height: 12,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 1.4,
-                    color: AppTheme.textPrimary,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    current ? 'CLASE ACTUAL' : 'SIGUIENTE CLASE',
+                    style: TextStyle(
+                      fontSize: 11,
+                      letterSpacing: 0.8,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.accentMinimal,
+                    ),
                   ),
-                )
-              : Icon(icon, size: 15, color: AppTheme.textPrimary),
+                  const SizedBox(height: 7),
+                  Text(
+                    entry.session.subject,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${ScheduleDateHelper.dayLabel(entry.start, now: now)} · ${entry.session.time}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    entry.session.room,
+                    style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
+
+  String _month(int month) => const [
+    'ene',
+    'feb',
+    'mar',
+    'abr',
+    'may',
+    'jun',
+    'jul',
+    'ago',
+    'sep',
+    'oct',
+    'nov',
+    'dic',
+  ][month - 1];
 }

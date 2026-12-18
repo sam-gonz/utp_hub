@@ -1,4 +1,5 @@
 import '../../data/datasources/academic_local_data_source.dart';
+import '../../data/datasources/academic_remote_data_source.dart';
 import '../../data/datasources/campus_local_data_source.dart';
 import '../../data/datasources/task_local_data_source.dart';
 import '../../data/repositories/academic_repository_impl.dart';
@@ -19,6 +20,7 @@ class ServiceLocator {
   bool _initialized = false;
 
   late final AcademicLocalDataSource _academicLocalDataSource;
+  late final AcademicRemoteDataSource _academicRemoteDataSource;
   late final CampusLocalDataSource _campusLocalDataSource;
   late final TaskLocalDataSource _taskLocalDataSource;
 
@@ -35,10 +37,14 @@ class ServiceLocator {
   void _ensureInit() {
     if (_initialized) return;
     _academicLocalDataSource = AcademicLocalDataSourceImpl();
+    _academicRemoteDataSource = AcademicRemoteDataSourceImpl();
     _campusLocalDataSource = CampusLocalDataSourceImpl();
     _taskLocalDataSource = TaskLocalDataSourceImpl();
 
-    _academicRepository = AcademicRepositoryImpl(localDataSource: _academicLocalDataSource);
+    _academicRepository = AcademicRepositoryImpl(
+      localDataSource: _academicLocalDataSource,
+      remoteDataSource: _academicRemoteDataSource,
+    );
     _campusRepository = CampusRepositoryImpl(localDataSource: _campusLocalDataSource);
 
     _getStudentProfileUseCase = GetStudentProfileUseCase(_academicRepository);
@@ -55,6 +61,7 @@ class ServiceLocator {
 
   // Data Sources
   AcademicLocalDataSource get academicLocalDataSource { _ensureInit(); return _academicLocalDataSource; }
+  AcademicRemoteDataSource get academicRemoteDataSource { _ensureInit(); return _academicRemoteDataSource; }
   CampusLocalDataSource get campusLocalDataSource { _ensureInit(); return _campusLocalDataSource; }
   TaskLocalDataSource get taskLocalDataSource { _ensureInit(); return _taskLocalDataSource; }
 

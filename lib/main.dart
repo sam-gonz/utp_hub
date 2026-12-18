@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart'
+    show LicenseEntryWithLineBreaks, LicenseRegistry;
 import 'package:flutter/services.dart';
 
 import 'package:utp_hub/core/di/injection_container.dart';
@@ -16,20 +20,33 @@ import 'package:utp_hub/presentation/views/academic/academic_view.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   // Inicialización de inyección de dependencias
   ServiceLocator.instance.init();
-  
+
   // Inicialización de tema, tareas, widget y sincronización en segundo plano
   await ThemeController.init();
   await TaskController.init();
-  await BackgroundSyncService.initialize();
-  await WidgetSyncService.updateWidgetData();
-  
+
   // Configuración Edge-to-Edge nativa para Android moderno (Samsung One UI / S24 Ultra)
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  
+
+  LicenseRegistry.addLicense(() async* {
+    final notice = await rootBundle.loadString('assets/fonts/NOTICE.txt');
+    final license = await rootBundle.loadString('assets/fonts/LICENSE.txt');
+    yield LicenseEntryWithLineBreaks(['Open Sans'], '$notice\n$license');
+  });
+
   runApp(const UtpHubApp());
+  unawaited(_startServices());
+  unawaited(WidgetSyncService.updateWidgetData());
+}
+
+Future<void> _startServices() async {
+  try {
+    await BackgroundSyncService.initialize();
+  } catch (_) {}
+  await TaskController.sync();
 }
 
 class UtpHubApp extends StatelessWidget {
@@ -37,13 +54,18 @@ class UtpHubApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: ThemeController.isDarkMode,
-      builder: (context, isDark, _) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        ThemeController.mode,
+        ThemeController.isDarkMode,
+      ]),
+      builder: (context, _) {
         return MaterialApp(
           title: 'UTP Hub',
           debugShowCheckedModeBanner: false,
-          theme: isDark ? AppTheme.darkTheme : AppTheme.lightTheme,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: ThemeController.mode.value,
           home: const MainShellScreen(),
         );
       },
@@ -58,13 +80,55 @@ class MainShellScreen extends StatefulWidget {
   State<MainShellScreen> createState() => _MainShellScreenState();
 }
 
-class _MainShellScreenState extends State<MainShellScreen> {
+class _MainShellScreenState extends State<MainShellScreen>
+    with WidgetsBindingObserver {
+  Timer? _refreshTimer;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refreshTimer = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => unawaited(TaskController.sync()),
+    );
+    TaskController.assignments.addListener(_refreshView);
+  }
+
+  void _refreshView() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(TaskController.sync());
+    if (state != AppLifecycleState.resumed) {
+      _refreshTimer?.cancel();
+    } else {
+      _refreshTimer?.cancel();
+      _refreshTimer = Timer.periodic(
+        const Duration(minutes: 1),
+        (_) => unawaited(TaskController.sync()),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    TaskController.assignments.removeListener(_refreshView);
+    super.dispose();
+  }
+
   int _currentTab = 0;
 
   @override
   Widget build(BuildContext context) {
+    final isDark = ThemeController.isDarkMode.value;
     final screens = [
-      DashboardView(onNavigateToTab: (idx) => setState(() => _currentTab = idx)),
+      DashboardView(
+        onNavigateToTab: (idx) => setState(() => _currentTab = idx),
+      ),
       const ScheduleView(),
       const MoodleView(),
       const TeamsView(),
@@ -76,26 +140,46 @@ class _MainShellScreenState extends State<MainShellScreen> {
       body: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
-          statusBarIconBrightness: ThemeController.isDarkMode.value ? Brightness.light : Brightness.dark,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
           systemNavigationBarColor: Colors.transparent,
-          systemNavigationBarIconBrightness: ThemeController.isDarkMode.value ? Brightness.light : Brightness.dark,
+          systemNavigationBarIconBrightness: isDark
+              ? Brightness.light
+              : Brightness.dark,
         ),
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          child: KeyedSubtree(
-            key: ValueKey<int>(_currentTab),
-            child: screens[_currentTab],
-          ),
+        child: Stack(
+          children: [
+            // Solid backdrop shared by every section.
+            Positioned.fill(child: ColoredBox(color: AppTheme.bgCanvas)),
+
+            // Contenido de las pestañas
+            Positioned.fill(
+              child: AnimatedSwitcher(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                child: KeyedSubtree(
+                  key: ValueKey<int>(_currentTab),
+                  child: screens[_currentTab],
+                ),
+              ),
+            ),
+
+            // Persistent navigation above the device safe area.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: FrostedDock(
+                selectedIndex: _currentTab,
+                onItemSelected: (idx) {
+                  setState(() => _currentTab = idx);
+                },
+              ),
+            ),
+          ],
         ),
-      ),
-      bottomNavigationBar: FrostedDock(
-        selectedIndex: _currentTab,
-        onItemSelected: (idx) {
-          HapticFeedback.lightImpact();
-          setState(() => _currentTab = idx);
-        },
       ),
     );
   }

@@ -1,4 +1,9 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../domain/entities/academic_entities.dart';
+import '../models/assignment_model.dart';
 
 abstract class AcademicLocalDataSource {
   StudentProfile getStudentProfile();
@@ -7,32 +12,115 @@ abstract class AcademicLocalDataSource {
   List<AssignmentTask> getAssignments();
   List<CampusAnnouncement> getAnnouncements();
   List<GpaPoint> getGpaHistory();
+  Future<void> saveAssignments(List<AssignmentTask> assignments);
+  Future<void> saveAnnouncements(List<CampusAnnouncement> announcements);
+  Future<void> loadCachedData();
 }
 
 class AcademicLocalDataSourceImpl implements AcademicLocalDataSource {
+  static const String prefKeyCachedAssignments =
+      "utp_cached_assignments_v2_json";
+  static const String prefKeyCachedAnnouncements =
+      "utp_cached_announcements_v2_json";
+
+  List<AssignmentTask>? _cachedAssignments;
+  List<CampusAnnouncement>? _cachedAnnouncements;
+
+  @override
+  Future<void> loadCachedData() async {
+    _cachedAssignments = [];
+    _cachedAnnouncements = [];
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      final assignStrings = prefs.getStringList(prefKeyCachedAssignments);
+      if (assignStrings != null) {
+        _cachedAssignments = assignStrings.map<AssignmentTask>((s) {
+          final map = json.decode(s) as Map<String, dynamic>;
+          final task = AssignmentModel.fromJson(map);
+          return task;
+        }).toList();
+      }
+
+      final annStrings = prefs.getStringList(prefKeyCachedAnnouncements);
+      if (annStrings != null) {
+        _cachedAnnouncements = annStrings.map<CampusAnnouncement>((s) {
+          final map = json.decode(s) as Map<String, dynamic>;
+          return AnnouncementModel.fromJson(map);
+        }).toList();
+      }
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> saveAssignments(List<AssignmentTask> assignments) async {
+    _cachedAssignments = List.from(assignments);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final stringList = assignments.map((t) {
+        final model = AssignmentModel.fromEntity(t);
+        return json.encode(model.toJson());
+      }).toList();
+      await prefs.setStringList(prefKeyCachedAssignments, stringList);
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> saveAnnouncements(List<CampusAnnouncement> announcements) async {
+    _cachedAnnouncements = List.from(announcements);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final stringList = announcements.map((a) {
+        final model = AnnouncementModel.fromEntity(a);
+        return json.encode(model.toJson());
+      }).toList();
+      await prefs.setStringList(prefKeyCachedAnnouncements, stringList);
+    } catch (_) {}
+  }
+
   @override
   StudentProfile getStudentProfile() {
     return const StudentProfile(
-      name: "Estudiante UTP",
+      name: "Samuel González",
       cedula: "8-000-0000",
       career: "Licenciatura en Desarrollo de Software",
       faculty: "Facultad de Ingeniería de Sistemas Computacionales (FISC)",
       semester: "II Semestre 2026",
-      currentIndex: 2.15,
-      totalCredits: 120,
+      currentIndex: 2.25,
+      totalCredits: 142,
       pendingBalance: 0.00,
     );
   }
 
   @override
   ClassSession getLiveClassToday() {
+    final now = DateTime.now();
+    const days = [
+      'Lunes',
+      'Martes',
+      'Miércoles',
+      'Jueves',
+      'Viernes',
+      'Sábado',
+      'Domingo',
+    ];
+    final today = getSchedule(day: days[now.weekday - 1]);
+    final minutes = now.hour * 60 + now.minute;
+    for (final session in today) {
+      final times = RegExp(r'(\d{1,2}):(\d{2})')
+          .allMatches(session.time)
+          .toList();
+      if (times.length != 2) continue;
+      final start = int.parse(times[0][1]!) * 60 + int.parse(times[0][2]!);
+      final end = int.parse(times[1][1]!) * 60 + int.parse(times[1][2]!);
+      if (minutes >= start && minutes < end) return session;
+    }
     return const ClassSession(
-      day: "Miércoles",
-      time: "17:50 - 19:25",
-      subject: "Gerencia de Proyectos Informáticos",
-      code: "GERENC.PROY.INF(L)",
-      room: "Edificio 3 • Aula 3-411 (Lab)",
-      isLab: true,
+      day: '',
+      time: '',
+      subject: 'Sin clase en curso',
+      code: '',
+      room: '',
     );
   }
 
@@ -138,75 +226,10 @@ class AcademicLocalDataSourceImpl implements AcademicLocalDataSource {
   }
 
   @override
-  List<AssignmentTask> getAssignments() {
-    return const [
-      AssignmentTask(
-        id: "TEAMS-01",
-        title: "Taller Práctico #1 - Individual",
-        course: "Administración Financiera I",
-        deadline: "07 Sep 2026 • 23:59",
-        remainingTime: "Vence en 3 días",
-        isSubmitted: false,
-        platform: "Teams",
-        url: "https://teams.microsoft.com",
-      ),
-      AssignmentTask(
-        id: "73235",
-        title: "LABORATORIO #2 (Checksum / SHA-256)",
-        course: "Sistemas de Información Gerencial",
-        deadline: "08 Sep 2026 • 23:59",
-        remainingTime: "Entregado con anticipación",
-        isSubmitted: true,
-        platform: "Moodle",
-        score: "Pendiente calificar",
-        url: "https://virtual.utp.ac.pa",
-      ),
-      AssignmentTask(
-        id: "73131",
-        title: "LABORATORIO #1",
-        course: "Sistemas de Información Gerencial",
-        deadline: "01 Sep 2026 • 23:59",
-        remainingTime: "Entregado",
-        isSubmitted: true,
-        platform: "Moodle",
-        url: "https://virtual.utp.ac.pa",
-      ),
-      AssignmentTask(
-        id: "72384",
-        title: "INVESTIGACION #1",
-        course: "Sistemas de Información Gerencial",
-        deadline: "27 Ago 2026 • 23:59",
-        remainingTime: "Entregado",
-        isSubmitted: true,
-        platform: "Moodle",
-        url: "https://virtual.utp.ac.pa",
-      ),
-    ];
-  }
+  List<AssignmentTask> getAssignments() => _cachedAssignments ?? [];
 
   @override
-  List<CampusAnnouncement> getAnnouncements() {
-    return const [
-      CampusAnnouncement(
-        id: "AN-01",
-        author: "Profesor de Inteligencia Artificial",
-        course: "DSAIA-1GS241 (Tópicos Especiales II)",
-        date: "31 Ago 2026 • 18:00",
-        snippet: "Estimados estudiantes, comparto material correspondiente a los dos primeros temas introductorios del semestre: Historia de la IA e Historia de la IA Generativa.",
-        attachments: ["Tema1_Historia_IA.pdf", "Tema2_IA_Generativa.pdf"],
-        url: "https://teams.microsoft.com",
-      ),
-      CampusAnnouncement(
-        id: "AN-02",
-        author: "Profesor de Finanzas",
-        course: "1GS241-Administración Financiera",
-        date: "27 Ago 2026 • 21:24",
-        snippet: "Publicado en la carpeta de Materiales de clase el Taller Práctico #1 Individual sobre análisis financiero.",
-        attachments: ["Taller N°1_Individual.pdf", "Estados Financieros y sus Componentes.pdf"],
-        url: "https://teams.microsoft.com",
-      ),
-    ];
-  }
+  List<CampusAnnouncement> getAnnouncements() => _cachedAnnouncements ?? [];
 
   @override
   List<GpaPoint> getGpaHistory() {

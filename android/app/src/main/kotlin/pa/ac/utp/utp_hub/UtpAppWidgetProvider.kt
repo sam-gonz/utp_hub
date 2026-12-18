@@ -15,9 +15,9 @@ class UtpAppWidgetProvider : HomeWidgetProvider() {
     ) {
         appWidgetIds.forEach { widgetId ->
             val views = RemoteViews(context.packageName, R.layout.utp_appwidget_layout).apply {
-                val classTitle = widgetData.getString("widget_class_title", "Gerencia de Proyectos (Lab)")
-                val classRoom = widgetData.getString("widget_class_room", "Aula 3-411 • 17:50 - 19:25")
-                val taskText = widgetData.getString("widget_task_text", "Taller #1 Sherman S.A. Pendiente")
+                val classTitle = widgetData.getString("widget_class_title", "Sin clases registradas")
+                val classRoom = widgetData.getString("widget_class_room", "")
+                val taskText = widgetData.getString("widget_task_text", "Conecta tus cuentas en UTP Hub")
 
                 setTextViewText(R.id.widget_class_title, classTitle)
                 setTextViewText(R.id.widget_class_room, classRoom)

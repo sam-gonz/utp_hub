@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:utp_hub/core/theme/app_theme.dart';
 
@@ -16,7 +15,10 @@ class SpenCanvasModal extends StatefulWidget {
 
   const SpenCanvasModal({super.key, required this.title});
 
-  static void show(BuildContext context, {String title = "Notas Rápidas Campus"}) {
+  static void show(
+    BuildContext context, {
+    String title = "Notas Rápidas Campus",
+  }) {
     HapticFeedback.mediumImpact();
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -65,11 +67,7 @@ class _SpenCanvasModalState extends State<SpenCanvasModal> {
       body: Stack(
         children: [
           // Cuadrícula milimetrada de fondo
-          Positioned.fill(
-            child: CustomPaint(
-              painter: GridBackgroundPainter(),
-            ),
-          ),
+          Positioned.fill(child: CustomPaint(painter: GridBackgroundPainter())),
 
           // Lienzo de dibujo interactivo
           Positioned.fill(
@@ -125,9 +123,16 @@ class _SpenCanvasModalState extends State<SpenCanvasModal> {
                     height: 36,
                     decoration: BoxDecoration(
                       color: AppTheme.bgCard,
-                      border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
+                      border: Border.all(
+                        color: AppTheme.borderSubtle,
+                        width: 1.0,
+                      ),
                     ),
-                    child: Icon(LucideIcons.x, size: 16, color: AppTheme.textPrimary),
+                    child: Icon(
+                      LucideIcons.x,
+                      size: 16,
+                      color: AppTheme.textPrimary,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -137,9 +142,10 @@ class _SpenCanvasModalState extends State<SpenCanvasModal> {
                     children: [
                       Text(
                         widget.title,
-                        style: GoogleFonts.nunito(
+                        style: TextStyle(
+                          fontFamily: 'HubSans',
                           fontSize: 15,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                           color: AppTheme.textPrimary,
                         ),
                         maxLines: 1,
@@ -147,7 +153,8 @@ class _SpenCanvasModalState extends State<SpenCanvasModal> {
                       ),
                       Text(
                         "S-Pen / Stylus & Touch Canvas (S24 Ultra)",
-                        style: GoogleFonts.nunito(
+                        style: TextStyle(
+                          fontFamily: 'HubSans',
                           fontSize: 10.5,
                           fontWeight: FontWeight.w600,
                           color: AppTheme.textMuted,
@@ -164,6 +171,7 @@ class _SpenCanvasModalState extends State<SpenCanvasModal> {
                     if (_points.isNotEmpty) {
                       setState(() {
                         // Undo last stroke
+                        if (_points.last == null) _points.removeLast();
                         final lastNull = _points.lastIndexOf(null);
                         if (lastNull != -1) {
                           _points.removeRange(lastNull, _points.length);
@@ -178,9 +186,16 @@ class _SpenCanvasModalState extends State<SpenCanvasModal> {
                     height: 36,
                     decoration: BoxDecoration(
                       color: AppTheme.bgCard,
-                      border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
+                      border: Border.all(
+                        color: AppTheme.borderSubtle,
+                        width: 1.0,
+                      ),
                     ),
-                    child: Icon(LucideIcons.undo, size: 16, color: AppTheme.textPrimary),
+                    child: Icon(
+                      LucideIcons.undo,
+                      size: 16,
+                      color: AppTheme.textPrimary,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -194,9 +209,16 @@ class _SpenCanvasModalState extends State<SpenCanvasModal> {
                     height: 36,
                     decoration: BoxDecoration(
                       color: AppTheme.bgCard,
-                      border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
+                      border: Border.all(
+                        color: AppTheme.borderSubtle,
+                        width: 1.0,
+                      ),
                     ),
-                    child: Icon(LucideIcons.trash2, size: 16, color: AppTheme.textPrimary),
+                    child: Icon(
+                      LucideIcons.trash2,
+                      size: 16,
+                      color: AppTheme.textPrimary,
+                    ),
                   ),
                 ),
               ],
@@ -224,7 +246,11 @@ class _SpenCanvasModalState extends State<SpenCanvasModal> {
                     const SizedBox(width: 4),
                     _buildToolButton(2, LucideIcons.edit3, "Marcador"),
                     const SizedBox(width: 6),
-                    Container(width: 1, height: 24, color: AppTheme.borderSubtle),
+                    Container(
+                      width: 1,
+                      height: 24,
+                      color: AppTheme.borderSubtle,
+                    ),
                     const SizedBox(width: 6),
                     _buildToolButton(3, LucideIcons.eraser, "Borrador"),
                   ],
@@ -291,9 +317,17 @@ class CanvasDrawingPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     for (int i = 0; i < points.length - 1; i++) {
       if (points[i] != null && points[i + 1] != null) {
-        canvas.drawLine(points[i]!.offset, points[i + 1]!.offset, points[i]!.paint);
+        canvas.drawLine(
+          points[i]!.offset,
+          points[i + 1]!.offset,
+          points[i]!.paint,
+        );
       } else if (points[i] != null && points[i + 1] == null) {
-        canvas.drawCircle(points[i]!.offset, points[i]!.paint.strokeWidth / 2, points[i]!.paint);
+        canvas.drawCircle(
+          points[i]!.offset,
+          points[i]!.paint.strokeWidth / 2,
+          points[i]!.paint,
+        );
       }
     }
   }

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "skills": {
+    "ui-ux-pro-max": {
+      "source": "../../.gemini/config/skills/ui-ux-pro-max",
+      "sourceType": "local",
+      "computedHash": "8268eb32076921acabf924abca0d73470839a4671eb50a6d0e48f3c2900b06a2"
+    }
+  }
+}

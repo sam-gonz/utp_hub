@@ -1,0 +1,14 @@
+name: utp_platform
+version: 1.0.0
+publish_to: none
+environment:
+  sdk: ^3.13.2
+dependencies:
+  flutter:
+    sdk: flutter
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: pa.ac.utp.platform
+        pluginClass: UtpPlatformPlugin

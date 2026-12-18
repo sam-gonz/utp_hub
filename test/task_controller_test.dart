@@ -3,7 +3,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:utp_hub/domain/entities/academic_entities.dart';
 import 'package:utp_hub/presentation/controllers/task_controller.dart';
 import 'package:utp_hub/core/utils/task_date_helper.dart';
-import 'package:utp_hub/data/utp_repository.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -11,6 +10,17 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     TaskController.completedTaskIds.value = {};
+    TaskController.assignments.value = [
+      const AssignmentTask(
+        id: 'TEAMS-01',
+        title: 'Fixture',
+        course: 'Curso',
+        deadline: '',
+        remainingTime: '',
+        isSubmitted: false,
+        platform: 'Teams',
+      ),
+    ];
   });
 
   test('Inicialmente TEAMS-01 está pendiente', () {
@@ -19,19 +29,25 @@ void main() {
     expect(TaskController.isTaskIdCompleted('TEAMS-01'), isFalse);
   });
 
-  test('Al marcar TEAMS-01 como completada, se excluye de tareas pendientes', () async {
-    await TaskController.toggleTask('TEAMS-01');
+  test(
+    'Al marcar TEAMS-01 como completada, se excluye de tareas pendientes',
+    () async {
+      await TaskController.toggleTask('TEAMS-01');
 
-    expect(TaskController.isTaskIdCompleted('TEAMS-01'), isTrue);
-    expect(TaskController.pendingTasks.any((t) => t.id == 'TEAMS-01'), isFalse);
+      expect(TaskController.isTaskIdCompleted('TEAMS-01'), isTrue);
+      expect(
+        TaskController.pendingTasks.any((t) => t.id == 'TEAMS-01'),
+        isFalse,
+      );
 
-    // Verificar que todas las tareas en UtpRepository estén completadas ahora
-    final pending = TaskController.pendingTasks;
-    expect(pending.isEmpty, isTrue);
+      // Verificar que todas las tareas en UtpRepository estén completadas ahora
+      final pending = TaskController.pendingTasks;
+      expect(pending.isEmpty, isTrue);
 
-    final completed = TaskController.completedTasks;
-    expect(completed.length, equals(UtpRepository.assignments.length));
-  });
+      final completed = TaskController.completedTasks;
+      expect(completed.length, equals(TaskController.assignments.value.length));
+    },
+  );
 
   test('Desmarcar la tarea la regresa a la lista de pendientes', () async {
     await TaskController.toggleTask('TEAMS-01');
@@ -100,7 +116,10 @@ void main() {
         isSubmitted: true,
         platform: 'Moodle',
       );
-      expect(TaskDateHelper.isNearExpiration(submittedTask, now: nowNear), isFalse);
+      expect(
+        TaskDateHelper.isNearExpiration(submittedTask, now: nowNear),
+        isFalse,
+      );
     });
 
     test('Generación consistente de Notification IDs', () {
@@ -112,6 +131,35 @@ void main() {
       expect(id, isNot(equals(urgencyId)));
       expect(id > 0, isTrue);
       expect(urgencyId > 0, isTrue);
+    });
+
+    test('Parsea fechas en formato ISO y formato Teams', () {
+      final dtIso = TaskDateHelper.parseDeadline('2026-09-15 11:59 PM');
+      expect(dtIso, isNotNull);
+      expect(dtIso!.year, equals(2026));
+      expect(dtIso.month, equals(9));
+      expect(dtIso.day, equals(15));
+      expect(dtIso.hour, equals(23));
+      expect(dtIso.minute, equals(59));
+
+      final dtTeams = TaskDateHelper.parseDeadline('14 de sep.');
+      expect(dtTeams, isNotNull);
+      expect(dtTeams!.month, equals(9));
+      expect(dtTeams.day, equals(14));
+    });
+  });
+
+  group('Sync Tests', () {
+    test('TaskController.sync() actualiza la lista de asignaciones y guarda en caché', () async {
+      final count = await TaskController.sync(triggerNotifications: false);
+
+      expect(count, 0);
+      expect(TaskController.assignments.value, isEmpty);
+      expect(
+        TaskController.syncErrors.value.keys,
+        containsAll(['Moodle', 'Teams']),
+      );
+      expect(TaskController.isSyncing.value, isFalse);
     });
   });
 }

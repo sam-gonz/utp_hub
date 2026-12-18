@@ -1,10 +1,14 @@
+import '../../widgets/appearance_sheet.dart';
+
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:utp_hub/core/theme/app_theme.dart';
 import 'package:utp_hub/presentation/controllers/theme_controller.dart';
 import 'package:utp_hub/core/utils/external_launcher.dart';
+import 'package:utp_hub/presentation/controllers/task_controller.dart';
 import 'package:utp_hub/data/utp_repository.dart';
 import 'package:utp_hub/presentation/views/academic/widgets/gpa_simulator.dart';
 import 'package:utp_hub/presentation/views/academic/widgets/final_exam_calculator_modal.dart';
@@ -110,15 +114,17 @@ class _SpotlightSearchModalState extends State<SpotlightSearchModal> {
         },
       ),
       SearchResultItem(
-        title: "Alternar Tema Claro / Modo Noche",
-        subtitle: "Estética mate pastel cálida adaptativa",
+        title: "Apariencia: automático, claro u oscuro",
+        subtitle: "Elige un tema o sigue el de tu dispositivo",
         tag: "SISTEMA",
-        icon: ThemeController.isDarkMode.value ? LucideIcons.sun : LucideIcons.moon,
+        icon: ThemeController.isDarkMode.value
+            ? LucideIcons.sun
+            : LucideIcons.moon,
         iconBg: AppTheme.pastelButter,
         onTap: () {
           HapticFeedback.selectionClick();
-          ThemeController.toggle();
-          setState(() {});
+          Navigator.pop(context);
+          AppearanceSheet.show(context);
         },
       ),
     ];
@@ -145,13 +151,15 @@ class _SpotlightSearchModalState extends State<SpotlightSearchModal> {
     }
 
     // Tareas Moodle / Teams
-    for (final t in UtpRepository.assignments) {
+    for (final t in TaskController.currentAssignments) {
       list.add(
         SearchResultItem(
           title: t.title,
           subtitle: "${t.course} • ${t.deadline}",
           tag: t.platform.toUpperCase(),
-          icon: t.platform.toLowerCase().contains("team") ? LucideIcons.externalLink : LucideIcons.fileCheck,
+          icon: t.platform.toLowerCase().contains("team")
+              ? LucideIcons.externalLink
+              : LucideIcons.fileCheck,
           iconBg: AppTheme.pastelPeach,
           onTap: () {
             Navigator.pop(context);
@@ -193,174 +201,232 @@ class _SpotlightSearchModalState extends State<SpotlightSearchModal> {
                 item.tag.toLowerCase().contains(q);
           }).toList();
 
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.85,
-      decoration: BoxDecoration(
-        color: AppTheme.bgCard,
-        border: Border(top: BorderSide(color: AppTheme.borderSubtle, width: 1.0)),
-      ),
-      padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.paddingOf(context).bottom + 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Drag Handle
-          Center(
-            child: Container(
-              width: 32,
-              height: 2,
-              color: AppTheme.borderSubtle,
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+        child: Container(
+          height: MediaQuery.of(context).size.height * 0.85,
+          decoration: BoxDecoration(
+            color: AppTheme.glassDockBg,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            border: Border(
+              top: BorderSide(color: AppTheme.glassBorder, width: 1.2),
             ),
+            boxShadow: AppTheme.floatingShadows,
           ),
-          const SizedBox(height: 16),
-
-          // Campo de Búsqueda
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: AppTheme.bgSurface,
-              border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
-            ),
-            child: Row(
-              children: [
-                Icon(LucideIcons.search, size: 16, color: AppTheme.textMuted),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    autofocus: false,
-                    style: GoogleFonts.nunito(
-                      fontSize: 13,
-                      color: AppTheme.textPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: "Buscar materias, aulas, tareas o anuncios...",
-                      hintStyle: GoogleFonts.nunito(
-                        fontSize: 12,
-                        color: AppTheme.textMuted,
-                      ),
-                      isDense: true,
-                      border: InputBorder.none,
-                    ),
-                    onChanged: (val) => setState(() => _query = val.trim()),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            14,
+            20,
+            MediaQuery.paddingOf(context).bottom + 20,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Drag Handle
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppTheme.textMuted.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                if (_query.isNotEmpty)
-                  GestureDetector(
-                    onTap: () {
-                      _controller.clear();
-                      setState(() => _query = "");
-                    },
-                    child: Icon(LucideIcons.x, size: 16, color: AppTheme.textMuted),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          Divider(height: 1, thickness: 1, color: AppTheme.borderSubtle),
-          const SizedBox(height: 12),
+              ),
+              const SizedBox(height: 16),
 
-          Text(
-            _query.isEmpty ? "ACCESOS RÁPIDOS SUGERIDOS" : "RESULTADOS (${results.length})",
-            style: GoogleFonts.nunito(
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
-              color: AppTheme.textMuted,
-              letterSpacing: 0.5,
-            ),
-          ),
-          const SizedBox(height: 10),
-
-          Expanded(
-            child: results.isEmpty
-                ? Center(
-                    child: Text(
-                      "No se encontraron resultados para '$_query'",
-                      style: GoogleFonts.nunito(
-                        color: AppTheme.textMuted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
+              // Campo de Búsqueda Glass
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTheme.glassSurface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppTheme.glassBorder, width: 1.1),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      LucideIcons.search,
+                      size: 18,
+                      color: AppTheme.textMuted,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: _controller,
+                        autofocus: false,
+                        style: TextStyle(
+                          fontFamily: 'HubSans',
+                          fontSize: 13.5,
+                          color: AppTheme.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        decoration: InputDecoration(
+                          hintText:
+                              "Buscar materias, aulas, tareas o anuncios...",
+                          hintStyle: TextStyle(
+                            fontFamily: 'HubSans',
+                            fontSize: 12.5,
+                            color: AppTheme.textMuted,
+                          ),
+                          isDense: true,
+                          border: InputBorder.none,
+                        ),
+                        onChanged: (val) => setState(() => _query = val.trim()),
                       ),
                     ),
-                  )
-                : ListView.separated(
-                    physics: const BouncingScrollPhysics(),
-                    itemCount: results.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 6),
-                    itemBuilder: (context, idx) {
-                      final item = results[idx];
-                      return GestureDetector(
+                    if (_query.isNotEmpty)
+                      GestureDetector(
                         onTap: () {
-                          HapticFeedback.selectionClick();
-                          item.onTap();
+                          _controller.clear();
+                          setState(() => _query = "");
                         },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: AppTheme.bgCard,
-                            border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 32,
-                                height: 32,
-                                color: item.iconBg ?? AppTheme.pastelSand,
-                                child: Icon(item.icon, size: 16, color: AppTheme.textPrimary),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      item.title,
-                                      style: GoogleFonts.nunito(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppTheme.textPrimary,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      item.subtitle,
-                                      style: GoogleFonts.nunito(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppTheme.textMuted,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.pastelSand,
-                                  border: Border.all(color: AppTheme.borderSubtle, width: 1.0),
-                                ),
-                                child: Text(
-                                  item.tag,
-                                  style: GoogleFonts.nunito(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppTheme.textSecondary,
-                                  ),
-                                ),
-                              ),
-                            ],
+                        child: Icon(
+                          LucideIcons.x,
+                          size: 16,
+                          color: AppTheme.textMuted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Divider(
+                height: 1,
+                thickness: 1,
+                color: AppTheme.glassBorderSubtle,
+              ),
+              const SizedBox(height: 12),
+
+              Text(
+                _query.isEmpty
+                    ? "ACCESOS RÁPIDOS SUGERIDOS"
+                    : "RESULTADOS (${results.length})",
+                style: TextStyle(
+                  fontFamily: 'HubSans',
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.textMuted,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              Expanded(
+                child: results.isEmpty
+                    ? Center(
+                        child: Text(
+                          "No se encontraron resultados para '$_query'",
+                          style: TextStyle(
+                            fontFamily: 'HubSans',
+                            color: AppTheme.textMuted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                      );
-                    },
-                  ),
+                      )
+                    : ListView.separated(
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: results.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (context, idx) {
+                          final item = results[idx];
+                          return GestureDetector(
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              item.onTap();
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
+                              decoration: AppTheme.glassDecoration(radius: 16),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 34,
+                                    height: 34,
+                                    decoration: BoxDecoration(
+                                      color: item.iconBg ?? AppTheme.pastelSand,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Icon(
+                                      item.icon,
+                                      size: 16,
+                                      color: AppTheme.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          item.title,
+                                          style: TextStyle(
+                                            fontFamily: 'HubSans',
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppTheme.textPrimary,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          item.subtitle,
+                                          style: TextStyle(
+                                            fontFamily: 'HubSans',
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppTheme.textMuted,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.pastelSand,
+                                      border: Border.all(
+                                        color: AppTheme.borderSubtle,
+                                        width: 1.0,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      item.tag,
+                                      style: TextStyle(
+                                        fontFamily: 'HubSans',
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
